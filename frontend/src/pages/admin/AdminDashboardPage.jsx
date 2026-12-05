@@ -5,13 +5,12 @@ import SEO from "../../seo/SEO";
 import StatusBadge from "../../components/ui/StatusBadge";
 import BentoIcon from "../../components/ui/BentoIcons";
 import { useAuth } from "../../contexts/AuthContext";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 import { adminService } from "../../services/adminService";
 import { formatDateTimeWITA } from "../../utils/dateFormatter";
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
-  const { t } = useLanguage();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -37,33 +36,33 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <SEO title={`${t("admin.dashboardTitle")} | GANESPACE`} noIndex />
+      <SEO title={`${uiText.admin.dashboardTitle} | GANESPACE`} noIndex />
 
       <div className="rounded-[2rem] bg-[#1649B8] dark:bg-[#132B66] text-white border-2 border-[#102B69] dark:border-[#D6F45A] p-6 sm:p-8 bento-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="inline-block px-3 py-1 rounded-full bg-[#102B69] text-[#D6F45A] text-[11px] font-extrabold uppercase tracking-wider">
-            {user?.organization || t("admin.orgLabel")}
+            {user?.organization || uiText.admin.orgLabel}
           </span>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold mt-2">
-            {t("admin.dashboardTitle")}
+            {uiText.admin.dashboardTitle}
           </h1>
           <p className="text-xs sm:text-sm text-[#EAF1FF]/90 mt-1">
-            {t("admin.dashboardSub")}
+            {uiText.admin.dashboardSub}
           </p>
         </div>
         <Link
           to="/admin/events/new"
           className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#D6F45A] text-[#102B69] border-2 border-[#102B69] font-display font-extrabold text-xs hover:brightness-95 transition shrink-0"
         >
-          <Plus className="w-4 h-4" /> {t("admin.createEventFull")}
+          <Plus className="w-4 h-4" /> {uiText.admin.createEventFull}
         </Link>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {[
-          { label: t("admin.totalEvents"), value: events.length, icon: "calendar", tone: "royal" },
-          { label: t("admin.openActive"), value: upcomingCount, icon: "verify", tone: "lime" },
-          { label: t("admin.totalParticipants"), value: totalParticipants, icon: "users", tone: "blue" },
+          { label: uiText.admin.totalEvents, value: events.length, icon: "calendar", tone: "royal" },
+          { label: uiText.admin.openActive, value: upcomingCount, icon: "verify", tone: "lime" },
+          { label: uiText.admin.totalParticipants, value: totalParticipants, icon: "users", tone: "blue" },
         ].map(({ label, value, icon, tone }) => (
           <div
             key={label}
@@ -83,18 +82,18 @@ export default function AdminDashboardPage() {
       <div className="rounded-[2rem] bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] p-6 bento-shadow space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display font-extrabold text-lg text-[#102B69] dark:text-white">
-            {t("admin.recentEvents")}
+            {uiText.admin.recentEvents}
           </h2>
           <Link
             to="/admin/events"
             className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border-2 border-[#102B69] dark:border-[#D6F45A] text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#D6F45A] hover:text-[#102B69] transition"
           >
-            {t("admin.manageAll")} <ArrowRight className="w-3.5 h-3.5" />
+            {uiText.admin.manageAll} <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t("admin.loadingEvents")}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{uiText.admin.loadingEvents}</p>
         ) : (
           <div className="space-y-3">
             {events.map((ev) => (
@@ -106,7 +105,7 @@ export default function AdminDashboardPage() {
                   <div className="flex items-center gap-2 mb-1">
                     <StatusBadge status={ev.status} />
                     <span className="text-xs font-bold text-[#1649B8] dark:text-[#D6F45A]">
-                      {t(`categories.${ev.category}`)}
+                      {ev.category}
                     </span>
                   </div>
                   <h3 className="font-display font-bold text-sm text-[#102B69] dark:text-white">
@@ -122,14 +121,14 @@ export default function AdminDashboardPage() {
                       to={`/admin/events/${ev.id}/participants`}
                       className="px-3.5 py-2 rounded-full bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#EAF1FF]"
                     >
-                      {t("admin.participantsCount")} ({ev.active_registrations ?? 0})
+                      {uiText.admin.participantsCount} ({ev.active_registrations ?? 0})
                     </Link>
                   )}
                   <Link
                     to={`/admin/events/${ev.id}/edit`}
                     className="px-4 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold hover:opacity-90"
                   >
-                    {t("common.edit")}
+                    {uiText.common.edit}
                   </Link>
                 </div>
               </div>

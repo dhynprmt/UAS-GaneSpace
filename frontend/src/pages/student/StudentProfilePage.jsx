@@ -14,12 +14,11 @@ import SEO from "../../seo/SEO";
 import { useAuth } from "../../contexts/AuthContext";
 import { campusDirectoryService } from "../../services/campusDirectoryService";
 import { authService } from "../../services/authService";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText, getStatusLabel } from "../../content/uiText";
 import { bentoToast } from "../../utils/bentoToast";
 
 export default function StudentProfilePage() {
   const { user, updateProfile, refreshUser } = useAuth();
-  const { t } = useLanguage();
 
   const requestIds = useRef({ faculty: 0, department: 0 });
   const photoEditor = useRef(null);
@@ -126,9 +125,9 @@ export default function StudentProfilePage() {
     try {
       await updateProfile({ name: profileForm.name.trim() });
       setIsEditing(false);
-      bentoToast.updated(t("student.profileUpdatedTitle"), t("student.profileUpdatedDesc"));
+      bentoToast.updated(uiText.student.profileUpdatedTitle, uiText.student.profileUpdatedDesc);
     } catch (err) {
-      bentoToast.error(t("student.profileUpdateFailedTitle"), err.message || t("common.tryAgain"));
+      bentoToast.error(uiText.student.profileUpdateFailedTitle, err.message || uiText.common.tryAgain);
     } finally {
       setSavingProfile(false);
     }
@@ -164,7 +163,7 @@ export default function StudentProfilePage() {
       bentoToast.success("Data identitas dikirim", "Status verifikasi NIM akan menunggu pemeriksaan UPA TIK.");
     } catch (error) {
       const firstError = error.errors ? Object.values(error.errors).flat()[0] : null;
-      bentoToast.error("Gagal mengirim data identitas", firstError || error.message || t("common.tryAgain"));
+      bentoToast.error("Gagal mengirim data identitas", firstError || error.message || uiText.common.tryAgain);
     } finally {
       setIdentitySubmitting(false);
     }
@@ -198,24 +197,24 @@ export default function StudentProfilePage() {
     "w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#111A2E] border-2 border-[#102B69]/30 dark:border-slate-700 text-sm font-semibold text-[#102B69] dark:text-white focus:border-[#102B69] dark:focus:border-[#D6F45A] focus:outline-none";
 
   const profileFields = [
-    { key: "name", label: t("auth.fullNameLabel"), type: "text" },
+    { key: "name", label: uiText.auth.fullNameLabel, type: "text" },
     { key: "nim", label: "NIM", type: "text", readOnly: true },
-    { key: "faculty", label: t("auth.facultyLabel"), type: "text", readOnly: true },
-    { key: "department", label: t("auth.deptLabel"), type: "text", readOnly: true },
-    { key: "study_program", label: t("auth.prodiLabel"), type: "text", readOnly: true },
+    { key: "faculty", label: uiText.auth.facultyLabel, type: "text", readOnly: true },
+    { key: "department", label: uiText.auth.deptLabel, type: "text", readOnly: true },
+    { key: "study_program", label: uiText.auth.prodiLabel, type: "text", readOnly: true },
     { key: "email", label: "Email", type: "email", readOnly: true },
   ];
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <SEO title={t("student.profileSeo")} noIndex />
+      <SEO title={uiText.student.profileSeo} noIndex />
 
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#102B69] dark:text-white">
-          {t("student.profileTitle")}
+          {uiText.student.profileTitle}
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-          {t("student.profileSub")}
+          {uiText.student.profileSub}
         </p>
       </div>
 
@@ -243,7 +242,7 @@ export default function StudentProfilePage() {
               }`}
             >
               {isVerified ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
-              Status: {t(`status.${user?.verification_status || "pending"}`)}
+              Status: {getStatusLabel(user?.verification_status || "pending")}
             </span>
 
             {!isEditing && (
@@ -252,7 +251,7 @@ export default function StudentProfilePage() {
                 onClick={() => setIsEditing(true)}
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] border-2 border-[#102B69] text-xs font-extrabold hover:opacity-90 transition"
               >
-                <Edit3 className="w-3.5 h-3.5" /> {t("student.editProfile")}
+                <Edit3 className="w-3.5 h-3.5" /> {uiText.student.editProfile}
               </button>
             )}
           </div>
@@ -291,7 +290,7 @@ export default function StudentProfilePage() {
                   {profileForm[field.key] || "-"}
                   {isEditing && field.readOnly && (
                     <span className="block text-[10px] font-medium text-slate-400 mt-0.5">
-                      {t("student.emailReadOnlyHint")}
+                      {uiText.student.emailReadOnlyHint}
                     </span>
                   )}
                 </p>
@@ -303,7 +302,7 @@ export default function StudentProfilePage() {
         {isEditing && (
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              {t("student.helpChangeEmail")}
+              {uiText.student.helpChangeEmail}
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -311,7 +310,7 @@ export default function StudentProfilePage() {
                 onClick={handleCancelEdit}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border-2 border-[#102B69] dark:border-slate-600 text-xs font-extrabold text-[#102B69] dark:text-slate-200"
               >
-                <X className="w-3.5 h-3.5" /> {t("common.cancel")}
+                <X className="w-3.5 h-3.5" /> {uiText.common.cancel}
               </button>
               <button
                 type="submit"
@@ -319,7 +318,7 @@ export default function StudentProfilePage() {
                 className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#D6F45A] text-[#102B69] border-2 border-[#102B69] text-xs font-extrabold shadow-[0_3px_0_0_#102B69] disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />{" "}
-                {savingProfile ? t("common.saving") : t("student.saveChanges")}
+                {savingProfile ? uiText.common.saving : uiText.student.saveChanges}
               </button>
             </div>
           </div>
@@ -357,7 +356,7 @@ export default function StudentProfilePage() {
       </form>
 
       <section className="rounded-[2rem] bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A]/80 p-6 sm:p-8 bento-shadow space-y-3">
-        <h2 className="font-display font-extrabold text-lg text-[#102B69] dark:text-white">{t("student.changePassword")}</h2>
+        <h2 className="font-display font-extrabold text-lg text-[#102B69] dark:text-white">{uiText.student.changePassword}</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">Penggantian password menggunakan alur pemulihan password yang tersedia pada backend saat ini.</p>
         <Link to="/forgot-password" className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] border-2 border-[#102B69] text-xs font-extrabold">Kirim tautan reset password</Link>
       </section>

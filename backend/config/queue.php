@@ -45,7 +45,7 @@ return [
         ],
 
         'ganespace_mail' => [
-            'driver' => 'database',
+            'driver' => env('GANESPACE_MAIL_QUEUE_DRIVER', 'database'),
             'connection' => null,
             'table' => 'jobs',
             'queue' => 'ganespace-mail',

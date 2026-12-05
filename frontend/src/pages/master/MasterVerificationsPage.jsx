@@ -5,7 +5,7 @@ import SEO from "../../seo/SEO";
 import { adminService } from "../../services/adminService";
 import { formatDateTimeWITA } from "../../utils/dateFormatter";
 import { bentoToast } from "../../utils/bentoToast";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText, getStatusLabel } from "../../content/uiText";
 
 const BADGE_CLS = {
   pending: "bg-[#EAF1FF] text-[#102B69] border-[#102B69]",
@@ -15,7 +15,6 @@ const BADGE_CLS = {
 };
 
 export default function MasterVerificationsPage() {
-  const { t } = useLanguage();
 
   const [list, setList] = useState([]);
   const [error, setError] = useState("");
@@ -40,18 +39,18 @@ export default function MasterVerificationsPage() {
     setList(updated);
     if (status === "verified") {
       bentoToast.success(
-        t("master.nimVerifiedTitle"),
-        t("master.nimVerifiedDesc", { name: item.name, nim: item.nim })
+        uiText.master.nimVerifiedTitle,
+        uiText.master.nimVerifiedDesc({ name: item.name, nim: item.nim })
       );
     } else if (status === "rejected") {
       bentoToast.deleted(
-        t("master.nimRejectedTitle"),
-        t("master.nimRejectedDesc", { nim: item.nim })
+        uiText.master.nimRejectedTitle,
+        uiText.master.nimRejectedDesc({ nim: item.nim })
       );
     } else {
       bentoToast.updated(
-        t("master.manualReviewTitle"),
-        t("master.manualReviewDesc", { name: item.name })
+        uiText.master.manualReviewTitle,
+        uiText.master.manualReviewDesc({ name: item.name })
       );
     }
   };
@@ -61,11 +60,11 @@ export default function MasterVerificationsPage() {
   return (
     <div className="space-y-6">
       {error && <p role="alert">{error}</p>}
-      <SEO title={`${t("master.nimVerifTitle")} | UPA TIK`} noIndex />
+      <SEO title={`${uiText.master.nimVerifTitle} | UPA TIK`} noIndex />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-extrabold text-[#102B69] dark:text-white">
-          {t("master.nimVerifTitle")}
+          {uiText.master.nimVerifTitle}
         </h1>
         <div className="flex flex-wrap gap-2">
           {["all", "pending", "manual_review", "verified", "rejected"].map((st) => (
@@ -78,7 +77,7 @@ export default function MasterVerificationsPage() {
                   : "bg-white dark:bg-[#111A2E] text-[#102B69] dark:text-slate-200 hover:bg-[#EAF1FF]"
               }`}
             >
-              {st === "all" ? t("common.all") : t(`status.${st}`)}
+              {st === "all" ? uiText.common.all : getStatusLabel(st)}
             </button>
           ))}
         </div>
@@ -88,10 +87,10 @@ export default function MasterVerificationsPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-[#EAF1FF] dark:bg-[#0B1222] border-b-2 border-[#102B69] dark:border-[#D6F45A]/50 text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] uppercase">
             <tr>
-              <th className="p-4">{t("master.colStudent")}</th>
+              <th className="p-4">{uiText.master.colStudent}</th>
               <th className="p-4">NIM & Prodi</th>
               <th className="p-4">Status</th>
-              <th className="p-4 text-right">{t("master.colDecision")}</th>
+              <th className="p-4 text-right">{uiText.master.colDecision}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
@@ -109,28 +108,28 @@ export default function MasterVerificationsPage() {
                 </td>
                 <td className="p-4">
                   <span className={`px-3 py-1 rounded-full text-xs font-extrabold border capitalize ${BADGE_CLS[v.status]}`}>
-                    {t(`status.${v.status}`)}
+                    {getStatusLabel(v.status)}
                   </span>
                 </td>
                 <td className="p-4">
                   <div className="flex justify-end gap-1.5">
                     <button
                       onClick={() => updateStatus(v, "verified")}
-                      title={t("status.verified")}
+                      title={uiText.status.verified}
                       className="p-2 rounded-xl bg-[#D6F45A] text-[#102B69] border-2 border-[#102B69] hover:brightness-95"
                     >
                       <Check className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => updateStatus(v, "manual_review")}
-                      title={t("status.manual_review")}
+                      title={uiText.status.manual_review}
                       className="p-2 rounded-xl bg-[#FFD166] text-[#102B69] border-2 border-[#102B69] hover:brightness-95"
                     >
                       <RefreshCw className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => updateStatus(v, "rejected")}
-                      title={t("status.rejected")}
+                      title={uiText.status.rejected}
                       className="p-2 rounded-xl bg-[#FF5A5F] text-white border-2 border-[#102B69] hover:brightness-95"
                     >
                       <X className="w-4 h-4" />

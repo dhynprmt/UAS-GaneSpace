@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import PublicLayout from "./layouts/PublicLayout";
 import StudentLayout from "./layouts/StudentLayout";
 import AdminLayout from "./layouts/AdminLayout";
+import LecturerLayout from "./layouts/LecturerLayout";
 import MasterLayout from "./layouts/MasterLayout";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import ScrollToTop from "./components/common/ScrollToTop";
@@ -33,11 +34,17 @@ const NotificationsPage = lazy(() => import("./pages/student/NotificationsPage")
 const StudentProfilePage = lazy(() => import("./pages/student/StudentProfilePage"));
 const GaneAIPage = lazy(() => import("./pages/student/GaneAIPage"));
 
-// Event Admin Pages
+// Event Admin (Ormawa) Pages
 const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
 const AdminEventsPage = lazy(() => import("./pages/admin/AdminEventsPage"));
 const AdminEventFormPage = lazy(() => import("./pages/admin/AdminEventFormPage"));
 const AdminParticipantsPage = lazy(() => import("./pages/admin/AdminParticipantsPage"));
+const AdminSkpValidationPage = lazy(() => import("./pages/admin/AdminSkpValidationPage"));
+
+// Dosen / Staff Prodi (Sempro) Pages
+const LecturerDashboardPage = lazy(() => import("./pages/lecturer/LecturerDashboardPage"));
+const LecturerEventsPage = lazy(() => import("./pages/lecturer/LecturerEventsPage"));
+const AdminSemproValidationPage = lazy(() => import("./pages/admin/AdminSemproValidationPage"));
 
 // Master Admin / UPA TIK Pages
 const MasterDashboardPage = lazy(() => import("./pages/master/MasterDashboardPage"));
@@ -95,10 +102,10 @@ export default function App() {
             <Route path="registrations/:id" element={<RegistrationReceiptPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="profile" element={<StudentProfilePage />} />
-            <Route path="ai" element={API_CONFIG.useMockApi ? <GaneAIPage /> : <p role="status">Integrasi GaneAI belum tersedia.</p>} />
+            <Route path="ai" element={<GaneAIPage />} />
           </Route>
 
-          {/* Event Admin Routes */}
+          {/* Event Admin (Ormawa) Routes */}
           <Route
             path="/admin"
             element={
@@ -110,9 +117,28 @@ export default function App() {
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboardPage />} />
             <Route path="events" element={<AdminEventsPage />} />
-            <Route path="events/new" element={<AdminEventFormPage />} />
-            <Route path="events/:id/edit" element={<AdminEventFormPage />} />
+            <Route path="events/new" element={<AdminEventFormPage mode="admin" />} />
+            <Route path="events/:id/edit" element={<AdminEventFormPage mode="admin" />} />
             <Route path="events/:id/participants" element={<AdminParticipantsPage />} />
+            <Route path="skp-validation" element={<AdminSkpValidationPage />} />
+          </Route>
+
+          {/* Dosen / Staff Prodi (Sempro) Routes */}
+          <Route
+            path="/lecturer"
+            element={
+              <ProtectedRoute allowedRoles={["lecturer", "super_admin"]}>
+                <LecturerLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<LecturerDashboardPage />} />
+            <Route path="events" element={<LecturerEventsPage />} />
+            <Route path="events/new" element={<AdminEventFormPage mode="lecturer" />} />
+            <Route path="events/:id/edit" element={<AdminEventFormPage mode="lecturer" />} />
+            <Route path="events/:id/participants" element={<AdminParticipantsPage />} />
+            <Route path="sempro-validation" element={<AdminSemproValidationPage />} />
           </Route>
 
           {/* Master Admin / UPA TIK Routes */}
@@ -132,8 +158,8 @@ export default function App() {
             <Route path="events" element={<MasterEventsPage />} />
             <Route path="moderation" element={<MasterModerationPage />} />
             <Route path="student-verifications" element={<MasterVerificationsPage />} />
-            <Route path="activity-security" element={API_CONFIG.useMockApi ? <MasterSecurityCenterPage /> : <p role="status">Riwayat keamanan belum tersedia.</p>} />
-            <Route path="sessions" element={API_CONFIG.useMockApi ? <MasterSessionsPage /> : <p role="status">Pengelolaan sesi belum tersedia.</p>} />
+            <Route path="activity-security" element={<MasterSecurityCenterPage />} />
+            <Route path="sessions" element={<MasterSessionsPage />} />
           </Route>
         </Routes>
       </Suspense>

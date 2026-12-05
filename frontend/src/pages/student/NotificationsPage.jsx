@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCheck, Circle } from "lucide-react";
 import SEO from "../../seo/SEO";
 import { useAuth } from "../../contexts/AuthContext";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 import { notificationService } from "../../services/notificationService";
 import { formatDateTimeWITA } from "../../utils/dateFormatter";
 import { EmptyState } from "../../components/ui/StateViews";
@@ -11,7 +11,6 @@ import { bentoToast } from "../../utils/bentoToast";
 
 export default function NotificationsPage() {
   const { setUnreadNotifications } = useAuth();
-  const { t } = useLanguage();
 
   const [error, setError] = useState("");
   const [items, setItems] = useState([]);
@@ -45,20 +44,20 @@ export default function NotificationsPage() {
   const handleReadAll = async () => {
     const updated = await notificationService.markAllAsRead();
     syncList(updated);
-    bentoToast.success(t("student.allCaughtUpTitle"), t("student.allCaughtUpDesc"));
+    bentoToast.success(uiText.student.allCaughtUpTitle, uiText.student.allCaughtUpDesc);
   };
 
   return (
     <div className="space-y-6">
-      <SEO title={t("student.notificationsSeo")} noIndex />
+      <SEO title={uiText.student.notificationsSeo} noIndex />
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#102B69] dark:text-white">
-            {t("student.notifications")}
+            {uiText.student.notifications}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            {t("student.notifSub")}
+            {uiText.student.notifSub}
           </p>
         </div>
 
@@ -66,14 +65,14 @@ export default function NotificationsPage() {
           onClick={() => handleReadAll().catch((failure) => setError(failure.message))}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] shadow-[0_3px_0_0_#102B69]"
         >
-          <CheckCheck className="w-4 h-4" /> {t("student.markAllRead")}
+          <CheckCheck className="w-4 h-4" /> {uiText.student.markAllRead}
         </button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-slate-500">{t("student.loadingNotif")}</p>
+        <p className="text-sm text-slate-500">{uiText.student.loadingNotif}</p>
       ) : error ? <p role="alert">{error}</p> : items.length === 0 ? (
-        <EmptyState title={t("student.noNotifTitle")} description={t("student.noNotifDesc")} />
+        <EmptyState title={uiText.student.noNotifTitle} description={uiText.student.noNotifDesc} />
       ) : (
         <div className="space-y-3">
           {items.map((n) => (
@@ -100,7 +99,7 @@ export default function NotificationsPage() {
                     to={n.link}
                     className="px-4 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold"
                   >
-                    {t("student.viewBtn")}
+                    {uiText.student.viewBtn}
                   </Link>
                 )}
                 {!n.is_read && (
@@ -108,7 +107,7 @@ export default function NotificationsPage() {
                     onClick={() => handleRead(n.id).catch((failure) => setError(failure.message))}
                     className="px-4 py-2 rounded-full bg-white dark:bg-[#090F1E] border-2 border-[#102B69] dark:border-slate-600 text-xs font-extrabold text-[#102B69] dark:text-white"
                   >
-                    {t("student.readBtn")}
+                    {uiText.student.readBtn}
                   </button>
                 )}
               </div>

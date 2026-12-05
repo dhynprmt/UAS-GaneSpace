@@ -8,18 +8,29 @@ use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\{BelongsTo,HasMany,HasOne,BelongsToMany};
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany, HasOne, BelongsToMany};
 
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens, Notifiable, MustVerifyEmailTrait;
     use SoftDeletes;
+
     protected $fillable = ['name', 'email', 'password', 'account_status'];
-    protected $hidden = ['password', 'remember_token'];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+        'managed_password_encrypted',
+    ];
 
     protected function casts(): array
     {
-        return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'last_login_at' => 'datetime', 'deleted_at' => 'datetime'];
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'last_login_at' => 'datetime',
+            'deleted_at' => 'datetime',
+        ];
     }
 
     public function studentProfile(): HasOne { return $this->hasOne(StudentProfile::class); }
@@ -45,12 +56,14 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isSuperAdmin(): bool { return $this->hasActiveRole('super_admin'); }
 
+    public function isLecturer(): bool { return $this->hasActiveRole('lecturer'); }
+
     public function managesOrganization(int $organizationId): bool
     {
         return $this->account_status === 'active'
             && ($this->isSuperAdmin() || $this->roleAssignments()
                 ->whereNull('revoked_at')->where('organization_id', $organizationId)
-                ->whereHas('role', fn ($q) => $q->where('slug', 'event_admin'))
+                ->whereHas('role', fn ($q) => $q->whereIn('slug', ['event_admin', 'lecturer']))
                 ->whereHas('organization', fn ($q) => $q->where('is_active', true))->exists());
     }
 

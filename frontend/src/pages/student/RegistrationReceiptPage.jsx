@@ -4,7 +4,7 @@ import { ArrowLeft, Building2, Calendar, Download, Info, MapPin, QrCode } from "
 import { API_CONFIG } from "../../services/api/apiClient";
 import SEO from "../../seo/SEO";
 import { useAuth } from "../../contexts/AuthContext";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText, getStatusLabel } from "../../content/uiText";
 import { registrationService } from "../../services/registrationService";
 import { formatDateTimeWITA } from "../../utils/dateFormatter";
 import { EmptyState, PageLoader } from "../../components/ui/StateViews";
@@ -17,7 +17,6 @@ export default function RegistrationReceiptPage() {
 
 function ReceiptDetail({ id }) {
   const { user } = useAuth();
-  const { t } = useLanguage();
 
   const [reg, setReg] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,9 +53,9 @@ function ReceiptDetail({ id }) {
     setDownloading(true);
     try {
       await registrationService.downloadReceiptPdf(id);
-      bentoToast.success(t("student.receiptReadyTitle"), t("student.receiptReadyDesc"));
+      bentoToast.success(uiText.student.receiptReadyTitle, uiText.student.receiptReadyDesc);
     } catch (err) {
-      bentoToast.error(t("student.downloadFailedTitle"), err.message || t("student.downloadFailedDesc"));
+      bentoToast.error(uiText.student.downloadFailedTitle, err.message || uiText.student.downloadFailedDesc);
     } finally {
       setDownloading(false);
     }
@@ -67,11 +66,11 @@ function ReceiptDetail({ id }) {
   if (!reg) {
     return (
       <EmptyState
-        title={t("student.receiptNotFoundTitle")}
-        description={t("student.receiptNotFoundDesc")}
+        title={uiText.student.receiptNotFoundTitle}
+        description={uiText.student.receiptNotFoundDesc}
         action={
           <Link to="/student/registrations" className="px-5 py-2.5 rounded-full bg-[#102B69] text-[#D6F45A] text-xs font-extrabold">
-            {t("student.backToBookings")}
+            {uiText.student.backToBookings}
           </Link>
         }
       />
@@ -87,7 +86,7 @@ function ReceiptDetail({ id }) {
           to="/student/registrations"
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A]"
         >
-          <ArrowLeft className="w-4 h-4" /> {t("common.back")}
+          <ArrowLeft className="w-4 h-4" /> {uiText.common.back}
         </Link>
 
         <button
@@ -96,7 +95,7 @@ function ReceiptDetail({ id }) {
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D6F45A] text-[#102B69] border-2 border-[#102B69] text-xs font-extrabold shadow-[0_3px_0_0_#102B69] disabled:opacity-50"
         >
           <Download className="w-4 h-4" />
-          {downloading ? t("student.preparingPdf") : t("student.downloadPdf")}
+          {downloading ? uiText.student.preparingPdf : uiText.student.downloadPdf}
         </button>
       </div>
 
@@ -108,7 +107,7 @@ function ReceiptDetail({ id }) {
             </div>
             <div>
               <p className="font-display font-extrabold text-lg leading-none">
-                {t("student.receiptTitle")}
+                {uiText.student.receiptTitle}
               </p>
               <p className="text-xs text-[#D6F45A] font-bold mt-0.5">GANESPACE | Undiksha</p>
             </div>
@@ -119,7 +118,7 @@ function ReceiptDetail({ id }) {
               reg.status === "registered" ? "bg-[#D6F45A] text-[#102B69]" : "bg-[#FF5A5F] text-white"
             }`}
           >
-            {t(`status.${reg.status}`)}
+            {getStatusLabel(reg.status)}
           </span>
         </div>
 
@@ -127,7 +126,7 @@ function ReceiptDetail({ id }) {
           <div className="md:col-span-8 space-y-5">
             <div>
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                {t("student.eventTitleLabel")}
+                {uiText.student.eventTitleLabel}
               </p>
               <h1 className="font-display font-extrabold text-xl text-[#102B69] dark:text-white mt-1">
                 {reg.event_title}
@@ -137,7 +136,7 @@ function ReceiptDetail({ id }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div>
                 <p className="text-[11px] font-bold uppercase text-slate-400">
-                  {t("student.studentLabel")}
+                  {uiText.student.studentLabel}
                 </p>
                 <p className="font-bold text-[#172033] dark:text-white">{reg.name || user?.name}</p>
               </div>
@@ -147,13 +146,13 @@ function ReceiptDetail({ id }) {
               </div>
               <div>
                 <p className="text-[11px] font-bold uppercase text-slate-400">
-                  {t("student.regCodeLabel")}
+                  {uiText.student.regCodeLabel}
                 </p>
                 <p className="font-extrabold text-[#1649B8] dark:text-[#D6F45A] font-mono">{reg.registration_code}</p>
               </div>
               <div>
                 <p className="text-[11px] font-bold uppercase text-slate-400">
-                  {t("student.organizerLabel")}
+                  {uiText.student.organizerLabel}
                 </p>
                 <p className="font-bold text-[#172033] dark:text-white flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#1649B8] dark:text-[#D6F45A]" /> {reg.organizer}
@@ -188,7 +187,7 @@ function ReceiptDetail({ id }) {
 
         <div className="bg-[#EAF1FF] dark:bg-[#0B1222] border-t-2 border-[#102B69]/15 dark:border-slate-800 px-6 py-3.5 flex items-start gap-2.5 text-xs text-[#102B69] dark:text-slate-300">
           <Info className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A] shrink-0 mt-0.5" />
-          <span>{t("student.qrNote")}</span>
+          <span>{uiText.student.qrNote}</span>
         </div>
       </div>
     </div>

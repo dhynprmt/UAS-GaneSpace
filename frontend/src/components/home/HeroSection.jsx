@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Calendar, GraduationCap, Sparkles } from "lucide-react";
 import { RotatingShape } from "../ui/MotionPrimitives";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 
 export default function HeroSection() {
-  const { t } = useLanguage();
 
   return (
     <section className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-10">
@@ -28,7 +27,7 @@ export default function HeroSection() {
             </h1>
 
             <p className="text-xs sm:text-sm text-[#EAF1FF]/90 max-w-md font-medium leading-relaxed">
-              {t("home.heroDesc")}
+              {uiText.home.heroDesc}
             </p>
           </div>
 
@@ -55,14 +54,14 @@ export default function HeroSection() {
           >
             <div className="flex items-center justify-between">
               <span className="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold uppercase text-[#D6F45A]">
-                {t("home.requiredTrack")}
+                {uiText.home.requiredTrack}
               </span>
               <ArrowUpRight className="w-5 h-5 text-[#D6F45A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
             </div>
             <div className="mt-5">
               <p className="font-display font-extrabold text-3xl text-[#D6F45A]">10x</p>
               <p className="text-xs font-semibold text-[#EAF1FF] mt-1">
-                {t("home.openSempro")}
+                {uiText.home.openSempro}
               </p>
             </div>
           </Link>
@@ -73,7 +72,7 @@ export default function HeroSection() {
             </div>
             <div className="mt-3">
               <p className="font-display font-extrabold text-base sm:text-lg leading-tight">
-                {t("home.fastBooking")}
+                {uiText.home.fastBooking}
               </p>
             </div>
           </div>
@@ -107,7 +106,7 @@ export default function HeroSection() {
             to="/student/ai"
             className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-white dark:bg-[#D6F45A] border-2 border-[#102B69] text-xs font-extrabold text-[#102B69] hover:bg-[#102B69] hover:text-[#D6F45A] transition"
           >
-            {t("home.askGaneai")} <ArrowUpRight className="w-4 h-4" />
+            {uiText.home.askGaneai} <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
       </div>

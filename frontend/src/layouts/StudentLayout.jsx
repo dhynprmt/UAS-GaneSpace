@@ -15,23 +15,21 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { useLanguage } from "../contexts/LanguageContext";
+import { uiText, getStatusLabel } from "../content/uiText";
 import ThemeToggle from "../components/ui/ThemeToggle";
-import LanguageToggle from "../components/ui/LanguageToggle";
 
 export default function StudentLayout() {
   const { user, logout, unreadNotifications } = useAuth();
-  const { t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const NAV_ITEMS = [
-    { to: "/student/dashboard", label: t("student.dashboard"), Icon: LayoutDashboard },
-    { to: "/student/registrations", label: t("student.bookings"), Icon: Ticket },
+    { to: "/student/dashboard", label: uiText.student.dashboard, Icon: LayoutDashboard },
+    { to: "/student/registrations", label: uiText.student.bookings, Icon: Ticket },
     { to: "/student/ai", label: "GANEAI Assistant", Icon: Sparkles },
-    { to: "/student/notifications", label: t("student.notifications"), Icon: Bell, hasBadge: true },
-    { to: "/student/profile", label: t("student.profile"), Icon: User },
+    { to: "/student/notifications", label: uiText.student.notifications, Icon: Bell, hasBadge: true },
+    { to: "/student/profile", label: uiText.student.profile, Icon: User },
   ];
 
   const isVerified = user?.verification_status === "verified";
@@ -94,7 +92,7 @@ export default function StudentLayout() {
               }`}
             >
               {isVerified ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
-              {isVerified ? "NIM Verified" : t(`status.${user?.verification_status || "pending"}`)}
+              {isVerified ? "NIM Terverifikasi" : getStatusLabel(user?.verification_status || "pending")}
             </span>
           </div>
 
@@ -128,7 +126,7 @@ export default function StudentLayout() {
               </span>
               <div className="min-w-0 leading-tight">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1649B8] dark:text-[#D6F45A] group-hover:text-[#102B69]">
-                  {t("common.helpdeskTitle")}
+                  {uiText.common.helpdeskTitle}
                 </p>
                 <p className="text-xs font-mono font-extrabold text-[#102B69] dark:text-white group-hover:text-[#102B69] mt-0.5">
                   087701750377
@@ -141,7 +139,7 @@ export default function StudentLayout() {
             to="/"
             className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white dark:bg-[#090F1E] border-2 border-[#102B69] dark:border-[#D6F45A]/60 text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#EAF1FF] transition"
           >
-            <Home className="w-4 h-4" /> {t("common.publicPortal")}
+            <Home className="w-4 h-4" /> {uiText.common.publicPortal}
           </Link>
           <button
             onClick={async () => {
@@ -150,7 +148,7 @@ export default function StudentLayout() {
             }}
             className="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-full text-xs font-extrabold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
           >
-            <LogOut className="w-4 h-4" /> {t("common.logout")}
+            <LogOut className="w-4 h-4" /> {uiText.common.logout}
           </button>
         </div>
       </aside>
@@ -166,18 +164,17 @@ export default function StudentLayout() {
               <Menu className="w-4 h-4" />
             </button>
             <h2 className="font-display font-extrabold text-base sm:text-lg text-[#102B69] dark:text-white truncate">
-              {activeNav?.label || t("student.dashboard")}
+              {activeNav?.label || uiText.student.dashboard}
             </h2>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <LanguageToggle />
             <ThemeToggle />
             <Link
               to="/events"
               className="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold hover:opacity-90 transition"
             >
-              {t("nav.explore")}
+              {uiText.nav.explore}
             </Link>
           </div>
         </header>

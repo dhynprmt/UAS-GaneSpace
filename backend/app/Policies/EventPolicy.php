@@ -22,7 +22,7 @@ class EventPolicy
             && ($user->isSuperAdmin()
                 || $user->roleAssignments()
                     ->whereNull('revoked_at')
-                    ->whereHas('role', fn ($query) => $query->where('slug', 'event_admin'))
+                    ->whereHas('role', fn ($query) => $query->whereIn('slug', ['event_admin', 'lecturer']))
                     ->whereHas('organization', fn ($query) => $query->where('is_active', true))
                     ->exists());
     }
@@ -43,7 +43,6 @@ class EventPolicy
             return false;
         }
 
-        // UPA TIK must explicitly restore an event after a moderation unpublish.
         if (! $user->isSuperAdmin()) {
             $lastVisibilityDecision = $event->moderationLogs()
                 ->whereIn('action', ['unpublish', 'restore'])

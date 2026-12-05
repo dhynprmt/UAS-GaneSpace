@@ -6,11 +6,10 @@ import EventCard from "../../components/events/EventCard";
 import { EmptyState, ErrorState, EventCardSkeleton } from "../../components/ui/StateViews";
 import { RotatingShape } from "../../components/ui/MotionPrimitives";
 import { eventService } from "../../services/eventService";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 import { useRemoteList } from "../../hooks/useRemoteList";
 
 export default function NonAcademicEventsPage() {
-  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -32,11 +31,11 @@ export default function NonAcademicEventsPage() {
             <div className="flex items-center gap-2.5">
               <RotatingShape variant="flower" className="w-7 h-7 text-[#1649B8] dark:text-[#D6F45A]" />
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#102B69] dark:text-white uppercase tracking-tight">
-                {t("non_academic_title")}
+                {uiText.home.nonAcademicTitle}
               </h1>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {t("non_academic_sub")}
+              {uiText.home.nonAcademicSub}
             </p>
           </div>
 
@@ -55,7 +54,7 @@ export default function NonAcademicEventsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("search_placeholder")}
+                placeholder={uiText.common.searchPlaceholder}
                 className="w-full pl-10 pr-3 py-2 rounded-full bg-transparent text-sm font-medium focus:outline-none"
               />
             </div>
@@ -63,7 +62,7 @@ export default function NonAcademicEventsPage() {
               type="submit"
               className="px-5 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold hover:opacity-90 transition shrink-0"
             >
-              {t("search_btn")}
+              {uiText.common.searchBtn}
             </button>
           </form>
         </div>
@@ -78,7 +77,7 @@ export default function NonAcademicEventsPage() {
                 : "bg-white dark:bg-[#111A2E] text-[#102B69] dark:text-slate-200 hover:bg-[#EAF1FF] dark:hover:bg-slate-800"
             }`}
           >
-            {t("tab_all")}
+            {uiText.tabs.all}
           </button>
           {categories.map((c) => (
             <button
@@ -103,7 +102,7 @@ export default function NonAcademicEventsPage() {
             {[1, 2, 3, 4].map((n) => <EventCardSkeleton key={n} />)}
           </div>
         ) : error ? <ErrorState message={error} onRetry={refresh} /> : events.length === 0 ? (
-          <EmptyState title={t("empty_title")} description={t("empty_desc")} />
+          <EmptyState title={uiText.common.emptyTitle} description={uiText.common.emptyDesc} />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {events.map((ev) => (

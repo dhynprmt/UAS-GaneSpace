@@ -182,12 +182,13 @@ export const adminService = {
   },
 
   getUsers: async () => {
-    if (API_CONFIG.useMockApi) {
-      await wait(180);
-      return [...devUsers];
-    }
-    throw unavailable("Backend belum menyediakan endpoint GET /master/users. Role assignment tetap tersedia melalui POST /master/user-roles.");
-  },
+      if (API_CONFIG.useMockApi) {
+        await wait(180);
+        return [...devUsers];
+      }
+      const response = await apiClient.get("/master/users");
+      return unwrapCollection(response.data);
+    },
 
   updateUserRole: async (userId, roleSlug, organizationId = null) => {
     if (API_CONFIG.useMockApi) {
@@ -213,35 +214,42 @@ export const adminService = {
   },
 
   saveOrganization: async (organization) => {
-    const organizationPayload = {
-      name: organization.name?.trim(),
-      organization_type: (organization.organization_type || organization.type || "student_organization").trim().toLowerCase(),
-      parent_id: organization.parent_id || null,
-      faculty_id: organization.faculty_id || null,
-      contact_email: organization.contact_email || null,
-      contact_phone: organization.contact_phone || null,
-      is_active: organization.is_active ?? true,
-    };
+      const organizationPayload = {
+        name: organization.name?.trim(),
+        organization_type: (organization.organization_type || organization.type || "student_organization").trim().toLowerCase(),
+        parent_id: organization.parent_id || null,
+        faculty_id: organization.faculty_id || null,
+        contact_email: organization.contact_email || null,
+        contact_phone: organization.contact_phone || null,
+        is_active: organization.is_active ?? true,
+      };
 
-    if (API_CONFIG.useMockApi) {
-      await wait(200);
-      if (organization.id) {
-        devOrgs = devOrgs.map((item) => item.id === organization.id
-          ? normalizeOrganizationResource({ ...item, ...organizationPayload, type: organizationPayload.organization_type })
-          : item);
-      } else {
-        devOrgs = [normalizeOrganizationResource({ ...organizationPayload, id: `org-${Date.now()}` }), ...devOrgs];
+      if (!organization.id && organization.create_admin_account) {
+        organizationPayload.create_admin_account = true;
+        organizationPayload.admin_name = organization.admin_name?.trim();
+        organizationPayload.admin_email = organization.admin_email?.trim().toLowerCase();
+        organizationPayload.admin_password = organization.admin_password;
       }
-      return [...devOrgs];
-    }
 
-    if (organization.id) {
-      await apiClient.patch(`/master/organizations/${organization.id}`, organizationPayload);
-    } else {
-      await apiClient.post("/master/organizations", organizationPayload);
-    }
-    return adminService.getOrganizations();
-  },
+      if (API_CONFIG.useMockApi) {
+        await wait(200);
+        if (organization.id) {
+          devOrgs = devOrgs.map((item) => item.id === organization.id
+            ? normalizeOrganizationResource({ ...item, ...organizationPayload, type: organizationPayload.organization_type })
+            : item);
+        } else {
+          devOrgs = [normalizeOrganizationResource({ ...organizationPayload, id: `org-${Date.now()}` }), ...devOrgs];
+        }
+        return [...devOrgs];
+      }
+
+      if (organization.id) {
+        await apiClient.patch(`/master/organizations/${organization.id}`, organizationPayload);
+      } else {
+        await apiClient.post("/master/organizations", organizationPayload);
+      }
+      return adminService.getOrganizations();
+    },
 
   deleteOrganization: async (id) => {
     if (API_CONFIG.useMockApi) {
@@ -314,12 +322,13 @@ export const adminService = {
     return adminService.getStudentVerifications();
   },
 
-  getAuditAndSecurity: async () => {
+getAuditAndSecurity: async () => {
     if (API_CONFIG.useMockApi) {
       await wait(180);
-      return [...devLogs];
+      return { data: [...devLogs], alerts: [], stats: { total_logs: devLogs.length, high_alerts: 0, medium_alerts: 0, active_editors_24h: 0 } };
     }
-    throw unavailable("Audit log dan security event belum memiliki endpoint pada backend.");
+    const response = await apiClient.get("/master/security-audit");
+    return response.data;
   },
 
   getSessions: async () => {
@@ -327,7 +336,8 @@ export const adminService = {
       await wait(180);
       return [...devSessions];
     }
-    throw unavailable("Session monitoring belum memiliki endpoint pada backend.");
+    const response = await apiClient.get("/master/sessions");
+    return response.data.data || [];
   },
 
   revokeSession: async (id) => {
@@ -336,6 +346,7 @@ export const adminService = {
       devSessions = devSessions.filter((session) => session.id !== id);
       return [...devSessions];
     }
-    throw unavailable("Session revocation belum memiliki endpoint pada backend.");
+    await apiClient.delete(`/master/sessions/${encodeURIComponent(id)}`);
+    return adminService.getSessions();
   },
 };

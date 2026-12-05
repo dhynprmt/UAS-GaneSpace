@@ -7,10 +7,9 @@ import EventCard from "../../components/events/EventCard";
 import { EmptyState, ErrorState, EventCardSkeleton } from "../../components/ui/StateViews";
 import { RotatingShape } from "../../components/ui/MotionPrimitives";
 import { eventService } from "../../services/eventService";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 
 export default function ExploreEventsPage() {
-  const { t } = useLanguage();
   const [domain, setDomain] = useState("all");
   const [search, setSearch] = useState("");
 
@@ -32,11 +31,11 @@ export default function ExploreEventsPage() {
             <div className="flex items-center gap-2.5">
               <RotatingShape variant="asterisk" className="w-7 h-7 text-[#1649B8] dark:text-[#D6F45A]" />
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#102B69] dark:text-white uppercase tracking-tight">
-                {t("explore_title")}
+                {uiText.home.exploreTitle}
               </h1>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {t("explore_sub")}
+              {uiText.home.exploreSub}
             </p>
           </div>
 
@@ -56,7 +55,7 @@ export default function ExploreEventsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("search_placeholder")}
+                placeholder={uiText.common.searchPlaceholder}
                 className="w-full pl-10 pr-3 py-2 rounded-full bg-transparent text-sm font-medium focus:outline-none"
               />
             </div>
@@ -64,7 +63,7 @@ export default function ExploreEventsPage() {
               type="submit"
               className="px-5 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold hover:opacity-90 transition shrink-0"
             >
-              {t("search_btn")}
+              {uiText.common.searchBtn}
             </button>
           </form>
         </div>
@@ -72,9 +71,9 @@ export default function ExploreEventsPage() {
         {/* Filter Pills Border Tegas Gaya Bento */}
         <div className="flex items-center gap-2.5 overflow-x-auto pb-2">
           {[
-            { key: "all", label: t("tab_all") },
-            { key: "academic", label: t("tab_academic") },
-            { key: "non_academic", label: t("tab_non_academic") },
+            { key: "all", label: uiText.tabs.all },
+            { key: "academic", label: uiText.tabs.academic },
+            { key: "non_academic", label: uiText.tabs.nonAcademic },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -98,8 +97,8 @@ export default function ExploreEventsPage() {
           </div>
         ) : error ? <ErrorState message={error} onRetry={refresh} /> : events.length === 0 ? (
           <EmptyState
-            title={t("empty_title")}
-            description={t("empty_desc")}
+            title={uiText.common.emptyTitle}
+            description={uiText.common.emptyDesc}
             action={
               <button
                 onClick={() => {
@@ -110,7 +109,7 @@ export default function ExploreEventsPage() {
                 }}
                 className="px-5 py-2 rounded-full bg-[#102B69] text-[#D6F45A] text-xs font-extrabold"
               >
-                {t("reset_filter")}
+                {uiText.common.resetFilter}
               </button>
             }
           />

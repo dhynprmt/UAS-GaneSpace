@@ -15,7 +15,11 @@ export const eventService = {
         list = list.filter((e) => e.domain === params.domain);
       }
       if (params.semproOnly) {
-        list = list.filter((e) => e.is_sempro || e.category_slug === "seminar-proposal");
+        list = list.filter(
+          (e) =>
+            e.is_sempro ||
+            ["seminar-proposal", "proposal-seminar", "sempro"].includes(e.category_slug)
+        );
       }
       if (params.search?.trim()) {
         const q = params.search.toLowerCase();
@@ -63,7 +67,7 @@ export const eventService = {
     }
 
     const apiParams = {
-      period: params.period || (params.sort === "soonest" ? "upcoming" : "all"),
+      period: params.period || "all",
       per_page: params.per_page || 12,
     };
     if (params.page) apiParams.page = params.page;
@@ -91,7 +95,7 @@ export const eventService = {
     if (params.to) apiParams.to = params.to;
     if (params.semproOnly) {
       apiParams.category = "academic";
-      apiParams.event_type = "proposal-seminar";
+      apiParams.event_type = "seminar-proposal";
     }
 
     const res = await apiClient.get("/events", { params: apiParams });

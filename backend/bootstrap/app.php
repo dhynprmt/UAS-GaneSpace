@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
 
+        // Render terminates HTTPS at its proxy and forwards trusted headers.
+        $middleware->trustProxies(at: '*');
+
         // Laravel Sanctum SPA authentication
         $middleware->statefulApi();
 

@@ -5,10 +5,9 @@ import SEO from "../../seo/SEO";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { adminService } from "../../services/adminService";
 import { formatDateWITA } from "../../utils/dateFormatter";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 
 export default function MasterEventsPage() {
-  const { t } = useLanguage();
 
   const [events, setEvents] = useState([]);
   const [search, setSearch] = useState("");
@@ -29,18 +28,18 @@ export default function MasterEventsPage() {
 
   return (
     <div className="space-y-6">
-      <SEO title={`${t("master.allEventsTitle")} | UPA TIK`} noIndex />
+      <SEO title={`${uiText.master.allEventsTitle} | UPA TIK`} noIndex />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-extrabold text-[#102B69] dark:text-white">
-          {t("master.allEventsTitle")}
+          {uiText.master.allEventsTitle}
         </h1>
 
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder={t("master.searchAllEventsPh")}
+            placeholder={uiText.master.searchAllEventsPh}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -55,9 +54,9 @@ export default function MasterEventsPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-[#EAF1FF] dark:bg-[#0B1222] border-b-2 border-[#102B69] dark:border-[#D6F45A]/50 text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] uppercase">
             <tr>
-              <th className="p-4">{t("student.eventTitleLabel")}</th>
-              <th className="p-4">{t("master.colOrganizer")}</th>
-              <th className="p-4">{t("admin.colDate")}</th>
+              <th className="p-4">{uiText.student.eventTitleLabel}</th>
+              <th className="p-4">{uiText.master.colOrganizer}</th>
+              <th className="p-4">{uiText.admin.colDate}</th>
               <th className="p-4">Status</th>
             </tr>
           </thead>
@@ -87,7 +86,7 @@ export default function MasterEventsPage() {
           onClick={() => setPage((p) => p - 1)}
           className="px-4 py-2 rounded-full border-2 border-[#102B69] dark:border-[#D6F45A] bg-white dark:bg-[#111A2E] text-xs font-extrabold disabled:opacity-40"
         >
-          {t("common.prev")}
+          {uiText.common.prev}
         </button>
         <span className="text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A]">
           {page} / {lastPage}
@@ -97,7 +96,7 @@ export default function MasterEventsPage() {
           onClick={() => setPage((p) => p + 1)}
           className="px-4 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold disabled:opacity-40"
         >
-          {t("common.next")}
+          {uiText.common.next}
         </button>
       </div>
     </div>

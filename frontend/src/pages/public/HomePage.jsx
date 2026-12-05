@@ -25,10 +25,9 @@ import {
   ScrollProgressBar,
 } from "../../components/ui/MotionPrimitives";
 import { eventService } from "../../services/eventService";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 
 export default function HomePage() {
-  const { t } = useLanguage();
 
   const [events, setEvents] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -52,7 +51,7 @@ export default function HomePage() {
       setEvents(evtRes.data);
       setCategories(catRes);
     } catch (err) {
-      setError(err.message || t("common.tryAgain"));
+      setError(err.message || uiText.common.tryAgain);
     } finally {
       setLoading(false);
     }
@@ -71,14 +70,14 @@ export default function HomePage() {
           setCategories(catRes);
         }
       } catch (err) {
-        if (active) setError(err.message || t("common.tryAgain"));
+        if (active) setError(err.message || uiText.common.tryAgain);
       } finally {
         if (active) setLoading(false);
       }
     };
     fetchInitial();
     return () => { active = false; };
-  }, [t]);
+  }, []);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -95,7 +94,7 @@ export default function HomePage() {
       });
       setEvents(res.data);
     } catch (err) {
-      setError(err.message || t("common.tryAgain"));
+      setError(err.message || uiText.common.tryAgain);
     } finally {
       setLoading(false);
     }
@@ -138,24 +137,24 @@ export default function HomePage() {
               <Search className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                aria-label={t("common.searchBtn")}
+                aria-label={uiText.common.searchBtn}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("common.searchPlaceholder")}
+                placeholder={uiText.common.searchPlaceholder}
                 className="w-full pl-11 pr-4 py-2.5 sm:py-3 rounded-full bg-[#F5F7FC] dark:bg-[#090F1E] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1649B8]"
               />
             </div>
 
             <select
-              aria-label={t("home.allCategories")}
+              aria-label={uiText.home.allCategories}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="lg:col-span-3 px-4 py-2.5 sm:py-3 rounded-full bg-[#F5F7FC] dark:bg-[#090F1E] text-sm font-semibold text-[#102B69] dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1649B8]"
             >
-              <option value="all">{t("home.allCategories")}</option>
+              <option value="all">{uiText.home.allCategories}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.slug}>
-                  {t(`categories.${c.name}`)}
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -164,7 +163,7 @@ export default function HomePage() {
               <Calendar className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="date"
-                aria-label={t("admin.dateLabel")}
+                aria-label={uiText.admin.dateLabel}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full pl-10 pr-3 py-2.5 sm:py-3 rounded-full bg-[#F5F7FC] dark:bg-[#090F1E] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1649B8]"
@@ -175,10 +174,10 @@ export default function HomePage() {
               <MapPin className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                aria-label={t("admin.locationLabel")}
+                aria-label={uiText.admin.locationLabel}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder={t("home.locationPlaceholder")}
+                placeholder={uiText.home.locationPlaceholder}
                 className="w-full pl-10 pr-3 py-2.5 sm:py-3 rounded-full bg-[#F5F7FC] dark:bg-[#090F1E] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1649B8]"
               />
             </div>
@@ -187,7 +186,7 @@ export default function HomePage() {
               type="submit"
               className="sm:col-span-2 lg:col-span-1 py-2.5 sm:py-3 px-4 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] font-display font-extrabold text-sm hover:opacity-90 transition"
             >
-              {t("common.searchBtn")}
+              {uiText.common.searchBtn}
             </button>
           </form>
         </RevealOnScroll>
@@ -197,13 +196,13 @@ export default function HomePage() {
         <section className="max-w-7xl mx-auto px-3 sm:px-6 pb-20">
           <div className="flex items-center justify-between gap-3 mb-6">
             <h2 className="font-display text-xl sm:text-3xl font-extrabold text-[#102B69] dark:text-white uppercase">
-              {t("home.results")} ({events.length})
+              {uiText.home.results} ({events.length})
             </h2>
             <button
               onClick={resetSearch}
               className="px-4 py-1.5 rounded-full bg-[#EAF1FF] dark:bg-slate-800 text-xs font-extrabold text-[#1649B8] dark:text-[#D6F45A]"
             >
-              {t("common.resetFilter")}
+              {uiText.common.resetFilter}
             </button>
           </div>
 
@@ -215,14 +214,14 @@ export default function HomePage() {
             <ErrorState message={error} onRetry={loadInitial} />
           ) : events.length === 0 ? (
             <EmptyState
-              title={t("common.emptyTitle")}
-              description={t("common.emptyDesc")}
+              title={uiText.common.emptyTitle}
+              description={uiText.common.emptyDesc}
               action={
                 <button
                   onClick={resetSearch}
                   className="px-5 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold"
                 >
-                  {t("common.resetFilter")}
+                  {uiText.common.resetFilter}
                 </button>
               }
             />
@@ -244,14 +243,14 @@ export default function HomePage() {
             <div className="flex items-center gap-2.5 sm:gap-3">
               <RotatingShape variant="asterisk" className="w-7 h-7 sm:w-8 sm:h-8 text-[#1649B8] dark:text-[#D6F45A] shrink-0" />
               <h2 className="font-display text-xl sm:text-3xl font-extrabold text-[#102B69] dark:text-white uppercase tracking-tight">
-                {t("home.featured")}
+                {uiText.home.featured}
               </h2>
             </div>
             <Link
               to="/events"
               className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full border-2 border-[#102B69] dark:border-[#D6F45A] text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#D6F45A] hover:text-[#102B69] shrink-0 transition"
             >
-              {t("common.seeAll")} <ArrowRight className="w-3.5 h-3.5" />
+              {uiText.common.seeAll} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -278,7 +277,7 @@ export default function HomePage() {
           <RevealOnScroll>
             <div className="flex items-center justify-between mb-8 sm:mb-10">
               <h2 className="font-display text-xl sm:text-3xl font-extrabold text-[#102B69] dark:text-white uppercase tracking-tight">
-                {t("home.howItWorks")}
+                {uiText.home.howItWorks}
               </h2>
               <RotatingShape variant="flower" reverse className="hidden sm:block w-10 h-10 text-[#1685F5] dark:text-[#D6F45A]" />
             </div>
@@ -289,14 +288,14 @@ export default function HomePage() {
               {
                 num: "01",
                 title: "Discover",
-                desc: t("home.step1Desc"),
+                desc: uiText.home.step1Desc,
                 Icon: Compass,
                 style: "bg-[#1649B8] text-white",
               },
               {
                 num: "02",
                 title: "View Details",
-                desc: t("home.step2Desc"),
+                desc: uiText.home.step2Desc,
                 Icon: BookOpen,
                 style: "bg-[#102B69] text-white lg:-rotate-3 hover:rotate-0 transition-transform",
                 hasLimeBackdrop: true,
@@ -304,14 +303,14 @@ export default function HomePage() {
               {
                 num: "03",
                 title: "Instant Book",
-                desc: t("home.step3Desc"),
+                desc: uiText.home.step3Desc,
                 Icon: Ticket,
                 style: "bg-[#1649B8] text-white",
               },
               {
                 num: "04",
                 title: "Get Receipt",
-                desc: t("home.step4Desc"),
+                desc: uiText.home.step4Desc,
                 Icon: QrCode,
                 style: "bg-[#EAF1FF] dark:bg-[#111A2E] text-[#102B69] dark:text-white",
                 hasFloatingFlower: true,
@@ -361,7 +360,7 @@ export default function HomePage() {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <h2 className="font-display text-xl sm:text-3xl font-extrabold text-[#102B69] dark:text-white uppercase">
-                {t("home.academicSection")}
+                {uiText.home.academicSection}
               </h2>
               <div className="flex gap-2">
                 <Link
@@ -374,7 +373,7 @@ export default function HomePage() {
                   to="/events/academic"
                   className="px-3.5 py-1.5 sm:py-2 rounded-full bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#102B69] hover:text-white transition"
                 >
-                  {t("common.seeAll")}
+                  {uiText.common.seeAll}
                 </Link>
               </div>
             </div>
@@ -390,13 +389,13 @@ export default function HomePage() {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <h2 className="font-display text-xl sm:text-3xl font-extrabold text-[#102B69] dark:text-white uppercase">
-                {t("home.nonAcademicSection")}
+                {uiText.home.nonAcademicSection}
               </h2>
               <Link
                 to="/events/non-academic"
                 className="px-4 py-1.5 sm:py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold hover:opacity-90 transition"
               >
-                {t("common.seeAll")} →
+                {uiText.common.seeAll} →
               </Link>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -441,12 +440,12 @@ export default function HomePage() {
               </span>
 
               <h2 className="font-display font-extrabold text-2xl sm:text-4xl lg:text-5xl text-[#102B69] uppercase leading-[1.06]">
-                {t("home.ganeaiHeading1")}{" "}
-                <span className="text-[#1649B8]">{t("home.ganeaiHeading2")}</span>
+                {uiText.home.ganeaiHeading1}{" "}
+                <span className="text-[#1649B8]">{uiText.home.ganeaiHeading2}</span>
               </h2>
 
               <p className="text-xs sm:text-sm font-semibold text-[#102B69]/80 max-w-lg mx-auto lg:mx-0">
-                {t("home.ganeaiDesc")}
+                {uiText.home.ganeaiDesc}
               </p>
 
               <div className="pt-1">

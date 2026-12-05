@@ -26,6 +26,7 @@ class CampusDirectoryController extends Controller
             'code' => ['required', 'string', 'max:30', 'unique:faculties,code'],
             'name' => ['required', 'string', 'max:160'],
             'is_active' => ['sometimes', 'boolean'],
+            'skp_target' => ['nullable', 'integer', 'min:1', 'max:500']
         ]);
 
         $faculty = Faculty::create($data);
@@ -40,6 +41,7 @@ class CampusDirectoryController extends Controller
             'code' => ['sometimes', 'required', 'string', 'max:30', Rule::unique('faculties', 'code')->ignore($faculty->id)],
             'name' => ['sometimes', 'required', 'string', 'max:160'],
             'is_active' => ['sometimes', 'boolean'],
+            'skp_target' => ['nullable', 'integer', 'min:1', 'max:500']
         ]);
 
         $old = ['code' => $faculty->code, 'name' => $faculty->name, 'is_active' => $faculty->is_active];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 import { API_CONFIG } from "../../services/api/apiClient";
 
 const SCRIPT_ID = "cloudflare-turnstile-script";
@@ -25,7 +25,6 @@ function loadTurnstile() {
 }
 
 export default function TurnstileCaptcha({ onVerify }) {
-  const { t } = useLanguage();
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
   const [loadError, setLoadError] = useState("");
@@ -70,7 +69,7 @@ export default function TurnstileCaptcha({ onVerify }) {
             setMockChecked(checked);
             onVerify(checked ? "mock-mode-only" : "");
           }} />
-          {t("auth.turnstileLabel")} (mock mode only)
+          {uiText.auth.turnstileLabel} (mock mode only)
         </span>
         <ShieldCheck className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A]" />
       </label>

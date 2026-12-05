@@ -1,9 +1,8 @@
 ﻿import { Link } from "react-router-dom";
 import { RotatingShape } from "../ui/MotionPrimitives";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 
 export default function Footer() {
-  const { t } = useLanguage();
 
   return (
     <footer className="px-3 sm:px-6 pb-6 pt-4 bg-white dark:bg-[#090F1E] transition-colors">
@@ -33,16 +32,16 @@ export default function Footer() {
 
           <nav className="flex flex-wrap gap-2.5 text-xs font-bold">
             <Link to="/" className="px-4 py-2 rounded-full bg-white/10 hover:bg-[#D6F45A] hover:text-[#102B69] transition">
-              {t("nav_home")}
+              {uiText.nav.home}
             </Link>
             <Link to="/events" className="px-4 py-2 rounded-full bg-white/10 hover:bg-[#D6F45A] hover:text-[#102B69] transition">
-              {t("nav_explore")}
+              {uiText.nav.explore}
             </Link>
             <Link to="/events/academic" className="px-4 py-2 rounded-full bg-white/10 hover:bg-[#D6F45A] hover:text-[#102B69] transition">
-              {t("nav_academic")}
+              {uiText.nav.academic}
             </Link>
             <Link to="/events/non-academic" className="px-4 py-2 rounded-full bg-white/10 hover:bg-[#D6F45A] hover:text-[#102B69] transition">
-              {t("nav_non_academic")}
+              {uiText.nav.nonAcademic}
             </Link>
             <Link to="/student/ai" className="px-4 py-2 rounded-full bg-[#D6F45A] text-[#102B69] hover:brightness-95 transition">
               GANEAI

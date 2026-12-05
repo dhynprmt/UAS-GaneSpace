@@ -6,11 +6,10 @@ import SEO from "../../seo/SEO";
 import { adminService } from "../../services/adminService";
 import { formatDateTimeWITA } from "../../utils/dateFormatter";
 import { EmptyState } from "../../components/ui/StateViews";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText, getStatusLabel } from "../../content/uiText";
 
 export default function AdminParticipantsPage() {
   const { id } = useParams();
-  const { t } = useLanguage();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -22,18 +21,18 @@ export default function AdminParticipantsPage() {
 
   return (
     <div className="space-y-6">
-      <SEO title={`${t("admin.participantsTitle")} | GANESPACE`} noIndex />
+      <SEO title={`${uiText.admin.participantsTitle} | GANESPACE`} noIndex />
 
       <Link
         to="/admin/events"
         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#D6F45A] hover:text-[#102B69] transition"
       >
-        <ArrowLeft className="w-4 h-4" /> {t("admin.backToManage")}
+        <ArrowLeft className="w-4 h-4" /> {uiText.admin.backToManage}
       </Link>
 
       <div>
         <h1 className="font-display text-2xl font-extrabold text-[#102B69] dark:text-white">
-          {t("admin.participantsTitle")}
+          {uiText.admin.participantsTitle}
         </h1>
         <p className="text-xs text-slate-600 dark:text-slate-400">ID: {id}</p>
       </div>
@@ -41,9 +40,9 @@ export default function AdminParticipantsPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { key: "all", label: t("common.all") },
-            { key: "registered", label: t("status.registered") },
-            { key: "cancelled", label: t("status.cancelled") },
+            { key: "all", label: uiText.common.all },
+            { key: "registered", label: uiText.status.registered },
+            { key: "cancelled", label: uiText.status.cancelled },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -63,7 +62,7 @@ export default function AdminParticipantsPage() {
           <Search className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder={t("admin.searchParticipantsPh")}
+            placeholder={uiText.admin.searchParticipantsPh}
             value={search}
             maxLength={120}
             onChange={(e) => { setPage(1); setSearch(e.target.value); }}
@@ -74,23 +73,23 @@ export default function AdminParticipantsPage() {
 
       {loading ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {t("admin.loadingParticipants")}
+          {uiText.admin.loadingParticipants}
         </p>
       ) : loadError ? (
         <div role="alert" className="rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-4 text-sm text-amber-800 dark:text-amber-200">{loadError}</div>
       ) : filtered.length === 0 ? (
         <EmptyState
-          title={t("admin.noParticipantsTitle")}
-          description={t("admin.noParticipantsDesc")}
+          title={uiText.admin.noParticipantsTitle}
+          description={uiText.admin.noParticipantsDesc}
         />
       ) : (
         <div className="rounded-[2rem] bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] bento-shadow overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-[#EAF1FF] dark:bg-[#0B1222] border-b-2 border-[#102B69] dark:border-[#D6F45A]/50 text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] uppercase">
               <tr>
-                <th className="p-4">{t("admin.colParticipant")}</th>
+                <th className="p-4">{uiText.admin.colParticipant}</th>
                 <th className="p-4">NIM & Prodi</th>
-                <th className="p-4">{t("admin.colRegTime")}</th>
+                <th className="p-4">{uiText.admin.colRegTime}</th>
                 <th className="p-4">Status</th>
               </tr>
             </thead>
@@ -116,7 +115,7 @@ export default function AdminParticipantsPage() {
                           : "bg-[#FF5A5F] text-white border-[#102B69]"
                       }`}
                     >
-                      {t(`status.${p.status}`)}
+                      {getStatusLabel(p.status)}
                     </span>
                   </td>
                 </tr>

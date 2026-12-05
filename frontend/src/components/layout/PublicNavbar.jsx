@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Bell,
   ChevronDown,
-  Globe,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -14,12 +14,11 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 import ThemeToggle from "../ui/ThemeToggle";
 
 export default function PublicNavbar() {
   const { user, role, logout, unreadNotifications } = useAuth();
-  const { lang, toggleLang, t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef(null);
@@ -76,16 +75,16 @@ export default function PublicNavbar() {
         <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-1">
           {(role === "guest" || role === "student") && (
             <>
-              <NavLink to="/" end className={navClass}>{t("nav_home")}</NavLink>
-              <NavLink to="/events" end className={navClass}>{t("nav_explore")}</NavLink>
-              <NavLink to="/events/academic" className={navClass}>{t("nav_academic")}</NavLink>
-              <NavLink to="/events/non-academic" className={navClass}>{t("nav_non_academic")}</NavLink>
+              <NavLink to="/" end className={navClass}>{uiText.nav.home}</NavLink>
+              <NavLink to="/events" end className={navClass}>{uiText.nav.explore}</NavLink>
+              <NavLink to="/events/academic" className={navClass}>{uiText.nav.academic}</NavLink>
+              <NavLink to="/events/non-academic" className={navClass}>{uiText.nav.nonAcademic}</NavLink>
             </>
           )}
 
           {role === "student" && (
             <>
-              <NavLink to="/student/registrations" className={navClass}>{t("nav_bookings")}</NavLink>
+              <NavLink to="/student/registrations" className={navClass}>{uiText.nav.bookings}</NavLink>
               <NavLink
                 to="/student/ai"
                 className="ml-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1649B8] text-white text-xs font-extrabold hover:bg-[#102B69] transition"
@@ -95,11 +94,21 @@ export default function PublicNavbar() {
             </>
           )}
 
+          {role === "lecturer" && (
+            <>
+              <NavLink to="/lecturer/dashboard" className={navClass}>Dashboard</NavLink>
+              <NavLink to="/lecturer/events" end className={navClass}>Jadwal Sempro</NavLink>
+              <NavLink to="/lecturer/sempro-validation" className={navClass}>Validasi Sempro</NavLink>
+              <NavLink to="/events" end className={navClass}>{uiText.nav.explore}</NavLink>
+            </>
+          )}
+
           {role === "event_admin" && (
             <>
               <NavLink to="/admin/dashboard" className={navClass}>Dashboard</NavLink>
               <NavLink to="/admin/events" end className={navClass}>Events</NavLink>
-              <NavLink to="/events" end className={navClass}>{t("nav_explore")}</NavLink>
+              <NavLink to="/admin/skp-validation" className={navClass}>Validasi SKP</NavLink>
+              <NavLink to="/events" end className={navClass}>{uiText.nav.explore}</NavLink>
             </>
           )}
 
@@ -108,22 +117,12 @@ export default function PublicNavbar() {
               <NavLink to="/master/dashboard" className={navClass}>Master Panel</NavLink>
               <NavLink to="/master/moderation" className={navClass}>Moderation</NavLink>
               <NavLink to="/master/student-verifications" className={navClass}>Verifications</NavLink>
-              <NavLink to="/events" end className={navClass}>{t("nav_explore")}</NavLink>
+              <NavLink to="/events" end className={navClass}>{uiText.nav.explore}</NavLink>
             </>
           )}
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleLang}
-            aria-label="Ganti bahasa"
-            className="inline-flex items-center gap-1 h-9 px-2.5 sm:px-3 rounded-full bg-white dark:bg-[#090F1E] border-2 border-[#102B69] dark:border-[#D6F45A]/60 text-[11px] font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:scale-105 transition"
-          >
-            <Globe className="w-3.5 h-3.5" />
-            <span>{lang.toUpperCase()}</span>
-          </button>
-
           <ThemeToggle />
 
           <div className="hidden lg:flex items-center gap-2 ml-1">
@@ -133,13 +132,13 @@ export default function PublicNavbar() {
                   to="/login"
                   className="px-3.5 py-1.5 rounded-full text-[#102B69] dark:text-white text-xs font-extrabold hover:bg-[#102B69]/10 dark:hover:bg-white/10 transition"
                 >
-                  {t("nav_login")}
+                  {uiText.nav.login}
                 </Link>
                 <Link
                   to="/register"
                   className="px-4 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-white dark:text-[#102B69] text-xs font-extrabold hover:opacity-90 transition"
                 >
-                  {t("nav_register")}
+                  {uiText.nav.register}
                 </Link>
               </>
             ) : (
@@ -189,10 +188,21 @@ export default function PublicNavbar() {
                           <LayoutDashboard className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A]" /> Student Dashboard
                         </Link>
                         <Link to="/student/registrations" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
-                          <Ticket className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A]" /> {t("nav_bookings")}
+                          <Ticket className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A]" /> {uiText.nav.bookings}
                         </Link>
                         <Link to="/student/profile" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
                           <User className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A]" /> Profile
+                        </Link>
+                      </>
+                    )}
+
+                    {role === "lecturer" && (
+                      <>
+                        <Link to="/lecturer/dashboard" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
+                          <LayoutDashboard className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A]" /> Dashboard Dosen &amp; Staff
+                        </Link>
+                        <Link to="/lecturer/sempro-validation" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-bold rounded-xl hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
+                          <GraduationCap className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A]" /> Validasi Sempro
                         </Link>
                       </>
                     )}
@@ -236,16 +246,16 @@ export default function PublicNavbar() {
       {mobileOpen && (
         <div className="lg:hidden max-w-7xl mx-auto mt-2.5 rounded-3xl bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] shadow-[0_6px_0_0_#102B69] dark:shadow-[0_6px_0_0_#D6F45A] p-5 space-y-2">
           <Link to="/" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-extrabold text-[#102B69] dark:text-white hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
-            {t("nav_home")}
+            {uiText.nav.home}
           </Link>
           <Link to="/events" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
-            {t("nav_explore")}
+            {uiText.nav.explore}
           </Link>
           <Link to="/events/academic" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
-            {t("nav_academic")}
+            {uiText.nav.academic}
           </Link>
           <Link to="/events/non-academic" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-[#EAF1FF] dark:hover:bg-slate-800">
-            {t("nav_non_academic")}
+            {uiText.nav.nonAcademic}
           </Link>
 
           {role === "student" && (
@@ -255,6 +265,16 @@ export default function PublicNavbar() {
               </Link>
               <Link to="/student/ai" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-extrabold text-[#1649B8] dark:text-[#D6F45A]">
                 GANEAI Assistant
+              </Link>
+            </>
+          )}
+          {role === "lecturer" && (
+            <>
+              <Link to="/lecturer/dashboard" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-extrabold text-[#1649B8] dark:text-[#D6F45A]">
+                Dashboard Dosen &amp; Staff
+              </Link>
+              <Link to="/lecturer/sempro-validation" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200">
+                Validasi Sempro
               </Link>
             </>
           )}
@@ -273,10 +293,10 @@ export default function PublicNavbar() {
             {role === "guest" ? (
               <div className="grid grid-cols-2 gap-2.5">
                 <Link to="/login" onClick={() => setMobileOpen(false)} className="text-center py-2.5 rounded-full border-2 border-[#102B69] dark:border-[#D6F45A] text-[#102B69] dark:text-white text-xs font-extrabold">
-                  {t("nav_login")}
+                  {uiText.nav.login}
                 </Link>
                 <Link to="/register" onClick={() => setMobileOpen(false)} className="text-center py-2.5 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold">
-                  {t("nav_register")}
+                  {uiText.nav.register}
                 </Link>
               </div>
             ) : (

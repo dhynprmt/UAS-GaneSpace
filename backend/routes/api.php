@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\Master\OrganizationController as MasterOrganization
 use App\Http\Controllers\Api\Master\EventModerationController;
 use App\Http\Controllers\Api\Master\EventTaxonomyController as MasterEventTaxonomyController;
 use App\Http\Controllers\Api\Master\CampusDirectoryController as MasterCampusDirectoryController;
+use App\Http\Controllers\Api\Master\SecurityMonitoringController;
 
 // ==========================================================
 // PRIVATE MEETING LINK CONTROLLER
@@ -343,6 +344,21 @@ Route::middleware([
         // 6.2 USER ROLE MANAGEMENT
         // ==================================================
 
+        Route::get('/users', [
+            RoleAssignmentController::class,
+            'users'
+        ]);
+
+        Route::get('/user-roles', [
+            RoleAssignmentController::class,
+            'index'
+        ]);
+
+        Route::post('/staff-accounts', [
+            RoleAssignmentController::class,
+            'storeStaffAccount'
+        ]);
+
         Route::post('/user-roles', [
             RoleAssignmentController::class,
             'store'
@@ -367,6 +383,21 @@ Route::middleware([
             'show',
             'update',
             'destroy'
+        ]);
+
+        Route::post('organizations/{organization}/admin-accounts', [
+            MasterOrganizationController::class,
+            'storeAdminAccount',
+        ]);
+
+        Route::patch('organizations/{organization}/admin-accounts/{user}/password', [
+            MasterOrganizationController::class,
+            'updateAdminPassword',
+        ]);
+
+        Route::delete('organizations/{organization}/admin-accounts/{user}', [
+            MasterOrganizationController::class,
+            'destroyAdminAccount',
         ]);
 
 
@@ -492,9 +523,34 @@ Route::middleware([
             'updateStudyProgram'
         ]);
 
+
+        // ==================================================
+        // 6.10 SECURITY AUDIT & SESSION MONITORING
+        // ==================================================
+
+        Route::get('/security-audit', [
+            SecurityMonitoringController::class,
+            'index'
+        ]);
+
+        Route::get('/sessions', [
+            SecurityMonitoringController::class,
+            'sessions'
+        ]);
+
+        Route::delete('/sessions/{sessionId}', [
+            SecurityMonitoringController::class,
+            'revokeSession'
+        ]);
+
     });
 
 });
+
+
+// ==========================================================
+// 7. ACADEMIC REGISTRATIONS, NOTIFICATIONS & RECEIPTS
+// ==========================================================
 
 Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
     $controller = \App\Http\Controllers\Api\Me\AcademicRegistrationController::class;
@@ -520,5 +576,62 @@ Route::middleware(['auth:sanctum', 'account.active', 'role:student'])->group(fun
     Route::get('/me/registrations/{registration}/receipt', [$controller, 'download']);
     Route::get('/me/registrations/{registration}/qr', [$controller, 'qr']);
 });
+
 Route::get('/receipts/verify/{uuid}', [\App\Http\Controllers\Api\Me\ReceiptController::class, 'verify'])
     ->whereUuid('uuid')->middleware('throttle:60,1');
+
+
+// ==========================================================
+// 8. SKP KEGIATAN (ORMAWA & MAHASISWA)
+// ==========================================================
+
+Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
+    $skp = \App\Http\Controllers\Api\SkpClaimController::class;
+
+    // Mahasiswa: lihat progress SKP & upload bukti foto
+    Route::middleware('role:student')->group(function () use ($skp) {
+        Route::get('/me/skp', [$skp, 'studentSummary']);
+        Route::post('/me/skp/claims', [$skp, 'storeStudentClaim'])->middleware('throttle:15,1');
+    });
+
+    // Event Admin / Super Admin: validasi SKP (ACC / Reject)
+    Route::get('/admin/skp-claims', [$skp, 'adminIndex']);
+    Route::patch('/admin/skp-claims/{skpClaim}/review', [$skp, 'review']);
+});
+
+
+// ==========================================================
+// 9. SEMINAR PROPOSAL / SEMPRO (DOSEN / STAFF & MAHASISWA)
+// ==========================================================
+
+Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
+    $sempro = \App\Http\Controllers\Api\SemproAttendanceController::class;
+
+    // Mahasiswa: lihat progress Sempro & kirim bukti kehadiran + judul Sempro
+    Route::middleware('role:student')->group(function () use ($sempro) {
+        Route::get('/me/sempro', [$sempro, 'studentSummary']);
+        Route::post('/me/sempro/submissions', [$sempro, 'storeStudentSubmission'])->middleware('throttle:15,1');
+    });
+
+    // Dosen / Staff Prodi: daftar unit & validasi kehadiran Sempro (ACC / Reject)
+    Route::get('/lecturer/organizations', [$sempro, 'organizations']);
+    Route::get('/admin/sempro-attendances', [$sempro, 'adminIndex']);
+    Route::patch('/admin/sempro-attendances/{semproAttendance}/review', [$sempro, 'review']);
+});
+
+
+// ==========================================================
+// 10. GANEAI (GEMINI AI INTEGRATION)
+// ==========================================================
+
+Route::middleware(['auth:sanctum', 'account.active', 'role:student'])->group(function () {
+    $ai = \App\Http\Controllers\Api\Ai\GaneAiController::class;
+
+    Route::get('/ai-conversations', [$ai, 'index']);
+    Route::post('/ai-conversations', [$ai, 'store']);
+    Route::post('/events/{event}/ai-conversations', [$ai, 'store']);
+    Route::patch('/ai-conversations/{conversationId}', [$ai, 'update']);
+    Route::post('/ai-conversations/{conversationId}/messages', [$ai, 'sendMessage'])->middleware('throttle:20,1');
+    Route::delete('/ai-conversations/{conversationId}', [$ai, 'destroy']);
+    Route::post('/events/{event}/ai-summary', [$ai, 'eventSummary'])->middleware('throttle:15,1');
+});

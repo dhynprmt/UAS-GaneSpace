@@ -7,6 +7,7 @@ let devConversations = [
   {
     id: "conv-1",
     title: "Jadwal Sempro Minggu Ini",
+    is_pinned: false,
     updated_at: "2026-11-23T10:15:00+08:00",
     messages: [
       {
@@ -32,13 +33,15 @@ export const aiService = {
       await wait(600);
       return {
         tujuan: event.short_description || "Informasi tujuan kegiatan belum tersedia.",
-        topik: event.description || "Informasi topik dan materi belum tersedia.",
+        topik: [event.description || "Informasi topik dan materi belum tersedia."],
         jadwal_lokasi: `${event.location} (Zona waktu Asia/Makassar / WITA)`,
-        informasi_penting: `Penyelenggara: ${event.organizer}. Status: ${event.status.toUpperCase()}.`,
-        persyaratan:
-          event.requirements && event.requirements.length > 0
-            ? event.requirements
-            : ["Terbuka untuk mahasiswa Undiksha sesuai ketentuan penyelenggara."],
+        info_poster: [],
+        pendapat_ai: {
+          ringkasan_verdict: `Penyelenggara: ${event.organizer}. Status: ${event.status.toUpperCase()}.`,
+          kelebihan: [],
+          catatan_kritis: [],
+          tips_persiapan: [],
+        },
       };
     }
 
@@ -49,7 +52,9 @@ export const aiService = {
   getConversations: async () => {
     if (API_CONFIG.useMockApi) {
       await wait(180);
-      return devConversations.map((c) => ({ ...c, messages: [...c.messages] }));
+      return [...devConversations]
+        .sort((a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)))
+        .map((c) => ({ ...c, messages: [...c.messages] }));
     }
     const res = await apiClient.get("/ai-conversations");
     return res.data.data || res.data;
@@ -61,6 +66,7 @@ export const aiService = {
       const created = {
         id: `conv-${Date.now()}`,
         title: initialTitle,
+        is_pinned: false,
         updated_at: new Date().toISOString(),
         messages: [],
       };
@@ -69,6 +75,20 @@ export const aiService = {
     }
     const endpoint = eventId ? `/events/${eventId}/ai-conversations` : "/ai-conversations";
     const res = await apiClient.post(endpoint, { title: initialTitle });
+    return res.data.data || res.data;
+  },
+
+  updateConversation: async (conversationId, payload) => {
+    if (API_CONFIG.useMockApi) {
+      await wait(140);
+      devConversations = devConversations.map((conv) =>
+        conv.id === conversationId
+          ? { ...conv, ...payload, updated_at: new Date().toISOString() }
+          : conv
+      );
+      return devConversations.find((c) => c.id === conversationId);
+    }
+    const res = await apiClient.patch(`/ai-conversations/${conversationId}`, payload);
     return res.data.data || res.data;
   },
 

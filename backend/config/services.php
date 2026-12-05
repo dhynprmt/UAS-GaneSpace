@@ -35,8 +35,13 @@ return [
         ],
     ],
 
-        'turnstile' => [
-        'site_key' => env('TURNSTILE_SITEKEY'),
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    ],
+
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
         'expected_hostname' => env('TURNSTILE_EXPECTED_HOSTNAME'),
     ],

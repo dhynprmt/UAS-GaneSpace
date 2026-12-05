@@ -3,7 +3,6 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { LanguageProvider } from "./contexts/LanguageContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import App from "./App";
@@ -13,14 +12,12 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>
       <ThemeProvider>
-        <LanguageProvider>
-          <BrowserRouter>
-            <AuthProvider>
-              <App />
-              <Toaster position="top-right" reverseOrder={false} />
-            </AuthProvider>
-          </BrowserRouter>
-        </LanguageProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <App />
+            <Toaster position="top-right" reverseOrder={false} />
+          </AuthProvider>
+        </BrowserRouter>
       </ThemeProvider>
     </ErrorBoundary>
   </React.StrictMode>

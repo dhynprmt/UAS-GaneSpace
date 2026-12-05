@@ -4,15 +4,16 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class EventMediaResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
         $url = null;
-        if ($this->storage_disk === 'public') {
-            $url = Storage::disk('public')->url($this->file_path);
+        if ($this->storage_disk === 'public' && ! empty($this->file_path)) {
+            $path = ltrim((string) $this->file_path, '/');
+            $base = $request->getSchemeAndHttpHost() ?: rtrim((string) config('app.url', 'http://localhost:8000'), '/');
+            $url = rtrim($base, '/') . '/storage/' . $path;
         }
 
         return [

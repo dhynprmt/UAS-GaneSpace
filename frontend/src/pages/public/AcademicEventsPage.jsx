@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Award, Search } from "lucide-react";
 import { useRemoteList } from "../../hooks/useRemoteList";
@@ -7,49 +7,130 @@ import EventPagination from "../../components/events/EventPagination";
 import EventCard from "../../components/events/EventCard";
 import { EmptyState, ErrorState, EventCardSkeleton } from "../../components/ui/StateViews";
 import { RotatingShape } from "../../components/ui/MotionPrimitives";
-import { API_CONFIG } from "../../services/api/apiClient";
+import apiClient, { API_CONFIG } from "../../services/api/apiClient";
 import { eventService } from "../../services/eventService";
 import { useAuth } from "../../contexts/AuthContext";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
+
+function isSemproType(type) {
+  const slug = String(type?.slug || "").toLowerCase();
+  const name = String(type?.name || "").toLowerCase();
+  return (
+    slug.includes("sempro") ||
+    slug.includes("seminar-proposal") ||
+    slug.includes("proposal-seminar") ||
+    name.includes("seminar proposal") ||
+    name.includes("proposal seminar")
+  );
+}
 
 export default function AcademicEventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab") || "all";
-  const activeTab = !API_CONFIG.useMockApi && requestedTab === "seminar-proposal" ? "proposal-seminar" : requestedTab;
 
   const { user, role } = useAuth();
-  const { t } = useLanguage();
-
 
   const [search, setSearch] = useState("");
-
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [semproProgress, setSemproProgress] = useState(null);
+
+  const loadTypes = useCallback(() => eventService.getEventTypes("academic"), []);
+  const types = useRemoteList(loadTypes);
+
+  const { tabs, semproCanonicalSlug } = useMemo(() => {
+    if (API_CONFIG.useMockApi) {
+      return {
+        semproCanonicalSlug: "seminar-proposal",
+        tabs: [
+          { key: "all", label: uiText.tabs.all },
+          { key: "seminar-proposal", label: uiText.tabs.sempro },
+          { key: "seminar-sharing", label: uiText.tabs.seminar },
+          { key: "workshop-bootcamp", label: uiText.tabs.workshop },
+        ],
+      };
+    }
+
+    const semproTypes = types.items.filter(isSemproType);
+    const preferredSempro =
+      semproTypes.find((tp) => tp.slug === "seminar-proposal") || semproTypes[0] || null;
+    const canonicalSlug = preferredSempro?.slug || "seminar-proposal";
+
+    let addedSempro = false;
+    const dynamicTabs = [];
+    for (const type of types.items) {
+      if (isSemproType(type)) {
+        if (addedSempro) continue;
+        addedSempro = true;
+        dynamicTabs.push({
+          key: canonicalSlug,
+          label: preferredSempro?.name || "Seminar Proposal",
+        });
+      } else {
+        dynamicTabs.push({ key: type.slug, label: type.name });
+      }
+    }
+
+    return {
+      semproCanonicalSlug: canonicalSlug,
+      tabs: [{ key: "all", label: uiText.tabs.all }, ...dynamicTabs],
+    };
+  }, [types.items]);
+
+  const isRequestedSempro = ["sempro", "seminar-proposal", "proposal-seminar"].includes(
+    requestedTab.toLowerCase()
+  );
+  const activeTab = isRequestedSempro ? semproCanonicalSlug : requestedTab;
+  const showSemproTracker = isRequestedSempro || activeTab === semproCanonicalSlug;
+
   const loadRows = useCallback(() => {
-    return eventService.getEvents({ domain: "academic", category: activeTab, search: query, page, per_page: 24 });
+    return eventService.getEvents({
+      domain: "academic",
+      category: activeTab,
+      search: query,
+      page,
+      per_page: 24,
+    });
   }, [page, query, activeTab]);
+
   const { data: result, error, loading, refresh } = useRemoteList(loadRows);
   const events = result?.data || [];
 
+  useEffect(() => {
+    if (API_CONFIG.useMockApi || role !== "student" || !showSemproTracker) return;
+    let active = true;
+    apiClient
+      .get("/me/sempro")
+      .then((res) => {
+        if (!active) return;
+        const d = res.data?.data || res.data || {};
+        const approved =
+          d.approved_count ??
+          d.verified_count ??
+          d.attended ??
+          d.summary?.approved_count ??
+          d.summary?.attended;
+        const goal = d.target_count ?? d.target ?? d.summary?.target_count ?? 10;
+        if (typeof approved === "number") {
+          setSemproProgress({ attended: approved, target: Number(goal) || 10 });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [role, showSemproTracker]);
+
   const selectTab = (key) => {
     setPage(1);
-
     if (key === "all") setSearchParams({});
     else setSearchParams({ tab: key });
   };
 
-  const loadTypes = useCallback(() => eventService.getEventTypes("academic"), []);
-  const types = useRemoteList(loadTypes);
-  const tabs = API_CONFIG.useMockApi ? [
-    { key: "all", label: t("tabs.all") },
-    { key: "seminar-proposal", label: t("tabs.sempro") },
-    { key: "seminar-sharing", label: t("tabs.seminar") },
-    { key: "workshop-bootcamp", label: t("tabs.workshop") },
-  ] : [{ key: "all", label: t("tabs.all") }, ...types.items.map((type) => ({ key: type.slug, label: type.name }))];
-
-  const attended = user?.seminar_attendance_count;
-  const target = user?.seminar_attendance_target || 10;
-  const showSemproTracker = ["seminar-proposal", "proposal-seminar"].includes(activeTab);
+  const attended =
+    semproProgress?.attended ??
+    (typeof user?.seminar_attendance_count === "number" ? user.seminar_attendance_count : null);
+  const target = semproProgress?.target || user?.seminar_attendance_target || 10;
 
   return (
     <div className="bg-white dark:bg-[#090F1E] bg-subtle-dots min-h-screen pb-24 transition-colors">
@@ -61,11 +142,11 @@ export default function AcademicEventsPage() {
             <div className="flex items-center gap-2.5">
               <RotatingShape variant="star" className="w-7 h-7 text-[#1649B8] dark:text-[#D6F45A]" />
               <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#102B69] dark:text-white uppercase tracking-tight">
-                {t("home.academicTitle")}
+                {uiText.home.academicTitle}
               </h1>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {t("home.academicSub")}
+              {uiText.home.academicSub}
             </p>
           </div>
 
@@ -84,7 +165,7 @@ export default function AcademicEventsPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("common.searchPlaceholder")}
+                placeholder={uiText.common.searchPlaceholder}
                 className="w-full pl-10 pr-3 py-2 rounded-full bg-transparent text-sm font-medium focus:outline-none"
               />
             </div>
@@ -92,15 +173,16 @@ export default function AcademicEventsPage() {
               type="submit"
               className="px-5 py-2 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] text-xs font-extrabold hover:opacity-90 transition shrink-0"
             >
-              {t("common.searchBtn")}
+              {uiText.common.searchBtn}
             </button>
           </form>
         </div>
 
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {tabs.map((tab) => (
             <button
               key={tab.key}
+              type="button"
               onClick={() => selectTab(tab.key)}
               className={`px-4 py-2 rounded-full text-xs font-extrabold border-2 border-[#102B69] dark:border-[#D6F45A] shrink-0 transition ${
                 activeTab === tab.key
@@ -121,19 +203,19 @@ export default function AcademicEventsPage() {
               </div>
               <div>
                 <p className="text-xs font-extrabold text-[#102B69] dark:text-white uppercase">
-                  {t("home.semproProgress")}
+                  {uiText.home.semproProgress}
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   {role === "student" && typeof attended === "number"
-                    ? t("home.semproVerifiedCount", { attended, target })
-                    : t("home.semproLoginHint")}
+                    ? uiText.home.semproVerifiedCount({ attended, target })
+                    : uiText.home.semproLoginHint}
                 </p>
               </div>
             </div>
             {role === "student" && typeof attended === "number" && (
               <div className="w-full sm:w-52 h-3 rounded-full bg-white dark:bg-slate-800 border border-[#102B69]/30 overflow-hidden">
                 <div
-                  className="h-full bg-[#1649B8] dark:bg-[#D6F45A] rounded-full"
+                  className="h-full bg-[#1649B8] dark:bg-[#D6F45A] rounded-full transition-all duration-300"
                   style={{ width: `${Math.min(100, (attended / target) * 100)}%` }}
                 />
               </div>
@@ -149,7 +231,7 @@ export default function AcademicEventsPage() {
             {[1, 2, 3, 4].map((n) => <EventCardSkeleton key={n} />)}
           </div>
         ) : error ? <ErrorState message={error} onRetry={refresh} /> : events.length === 0 ? (
-          <EmptyState title={t("common.emptyTitle")} description={t("common.emptyDesc")} />
+          <EmptyState title={uiText.common.emptyTitle} description={uiText.common.emptyDesc} />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {events.map((ev) => (

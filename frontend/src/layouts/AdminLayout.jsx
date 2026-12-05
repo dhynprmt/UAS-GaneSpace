@@ -1,33 +1,34 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Calendar, Headphones, Home, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
+import { Award, Calendar, Headphones, Home, LayoutDashboard, LogOut, Menu, Plus, X } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { useLanguage } from "../contexts/LanguageContext";
+import { uiText } from "../content/uiText";
 import ThemeToggle from "../components/ui/ThemeToggle";
-import LanguageToggle from "../components/ui/LanguageToggle";
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
-  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const ADMIN_LINKS = [
-    { to: "/admin/dashboard", label: t("student.dashboard"), Icon: LayoutDashboard },
-    { to: "/admin/events", label: t("admin.manageEvents"), Icon: Calendar },
-    { to: "/admin/events/new", label: t("admin.createEvent"), Icon: Plus },
+    { to: "/admin/dashboard", label: uiText.student.dashboard, Icon: LayoutDashboard },
+    { to: "/admin/events", label: uiText.admin.manageEvents, Icon: Calendar },
+    { to: "/admin/events/new", label: uiText.admin.createEvent, Icon: Plus },
+    { to: "/admin/skp-validation", label: "Validasi SKP", Icon: Award },
   ];
 
-  const currentTitle = pathname.includes("/new")
-    ? t("admin.createEventFull")
-    : pathname.includes("/participants")
-      ? t("admin.participants")
-      : pathname.includes("/edit")
-        ? t("admin.editEvent")
-        : pathname.includes("/events")
-          ? t("admin.manageEvents")
-          : t("admin.dashboardTitle");
+  const currentTitle = pathname.includes("/skp-validation")
+    ? "Validasi SKP"
+    : pathname.includes("/new")
+      ? uiText.admin.createEventFull
+      : pathname.includes("/participants")
+        ? uiText.admin.participants
+        : pathname.includes("/edit")
+          ? uiText.admin.editEvent
+          : pathname.includes("/events")
+            ? uiText.admin.manageEvents
+            : uiText.admin.dashboardTitle;
 
   const navCls = ({ isActive }) =>
     `flex items-center gap-3 px-4 py-2.5 rounded-2xl text-xs font-extrabold border-2 transition ${
@@ -69,7 +70,7 @@ export default function AdminLayout() {
 
           <div className="rounded-2xl bg-[#EAF1FF] dark:bg-[#090F1E] border-2 border-[#102B69]/20 dark:border-slate-700 p-3.5">
             <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1649B8] dark:text-[#D6F45A]">
-              {t("admin.orgLabel")}
+              {uiText.admin.orgLabel}
             </p>
             <p className="text-xs font-extrabold text-[#102B69] dark:text-white mt-0.5 truncate">
               {user?.organization || "Ormawa"}
@@ -99,7 +100,7 @@ export default function AdminLayout() {
               </span>
               <div className="min-w-0 leading-tight">
                 <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#1649B8] dark:text-[#D6F45A] group-hover:text-[#102B69]">
-                  {t("common.helpdeskTitle")}
+                  {uiText.common.helpdeskTitle}
                 </p>
                 <p className="text-xs font-mono font-extrabold text-[#102B69] dark:text-white group-hover:text-[#102B69] mt-0.5">
                   087701750377
@@ -112,7 +113,7 @@ export default function AdminLayout() {
             to="/"
             className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white dark:bg-[#090F1E] border-2 border-[#102B69] dark:border-[#D6F45A]/60 text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#EAF1FF] transition"
           >
-            <Home className="w-4 h-4" /> {t("common.publicPortal")}
+            <Home className="w-4 h-4" /> {uiText.common.publicPortal}
           </Link>
           <button
             onClick={async () => {
@@ -121,7 +122,7 @@ export default function AdminLayout() {
             }}
             className="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-full text-xs font-extrabold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
           >
-            <LogOut className="w-4 h-4" /> {t("common.logout")}
+            <LogOut className="w-4 h-4" /> {uiText.common.logout}
           </button>
         </div>
       </aside>
@@ -138,13 +139,12 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <LanguageToggle />
             <ThemeToggle />
             <Link
               to="/admin/events/new"
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D6F45A] text-[#102B69] border-2 border-[#102B69] text-xs font-extrabold hover:brightness-95 transition"
             >
-              <Plus className="w-4 h-4" /> {t("admin.newEventBtn")}
+              <Plus className="w-4 h-4" /> {uiText.admin.newEventBtn}
             </Link>
           </div>
         </header>

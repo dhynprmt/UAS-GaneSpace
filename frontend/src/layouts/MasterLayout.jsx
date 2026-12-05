@@ -16,41 +16,39 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { useLanguage } from "../contexts/LanguageContext";
+import { uiText } from "../content/uiText";
 import ThemeToggle from "../components/ui/ThemeToggle";
-import LanguageToggle from "../components/ui/LanguageToggle";
 import { API_CONFIG } from "../services/api/apiClient";
 
 export default function MasterLayout() {
   const { user, logout } = useAuth();
-  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const MASTER_GROUPS = [
     {
-      heading: t("master.groupMain"),
+      heading: uiText.master.groupMain,
       items: [
-        { to: "/master/dashboard", label: t("master.dashboard"), Icon: LayoutDashboard },
-        { to: "/master/events", label: t("master.allEvents"), Icon: Calendar },
-        { to: "/master/users", label: t("master.users"), Icon: Users },
+        { to: "/master/dashboard", label: uiText.master.dashboard, Icon: LayoutDashboard },
+        { to: "/master/events", label: uiText.master.allEvents, Icon: Calendar },
+        { to: "/master/users", label: uiText.master.users, Icon: Users },
         ...(!API_CONFIG.useMockApi ? [{ to: "/master/catalog", label: "Direktori kampus dan acara", Icon: Building2 }] : []),
-        { to: "/master/organizations", label: t("master.organizations"), Icon: Building2 },
+        { to: "/master/organizations", label: uiText.master.organizations, Icon: Building2 },
       ],
     },
     {
-      heading: t("master.groupApprovals"),
+      heading: uiText.master.groupApprovals,
       items: [
-        { to: "/master/student-verifications", label: t("master.nimVerification"), Icon: UserCheck },
-        { to: "/master/moderation", label: t("master.moderation"), Icon: FileCheck2 },
+        { to: "/master/student-verifications", label: uiText.master.nimVerification, Icon: UserCheck },
+        { to: "/master/moderation", label: uiText.master.moderation, Icon: FileCheck2 },
       ],
     },
     {
-      heading: t("master.groupSecurity"),
+      heading: uiText.master.groupSecurity,
       items: [
-        { to: "/master/activity-security", label: t("master.security"), Icon: Activity, requiresLaterBackend: true },
-        { to: "/master/sessions", label: t("master.sessions"), Icon: Laptop, requiresLaterBackend: true },
+        { to: "/master/activity-security", label: uiText.master.security, Icon: Activity },
+        { to: "/master/sessions", label: uiText.master.sessions, Icon: Laptop },
       ],
     },
   ];
@@ -109,13 +107,11 @@ export default function MasterLayout() {
                 <p className="px-2 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
                   {group.heading}
                 </p>
-                {group.items
-                  .filter((item) => API_CONFIG.useMockApi || !item.requiresLaterBackend)
-                  .map(({ to, label, Icon }) => (
-                    <NavLink key={to} to={to} onClick={() => setOpen(false)} className={navCls}>
-                      <Icon className="w-4 h-4 shrink-0" /> {label}
-                    </NavLink>
-                  ))}
+                {group.items.map(({ to, label, Icon }) => (
+                  <NavLink key={to} to={to} onClick={() => setOpen(false)} className={navCls}>
+                    <Icon className="w-4 h-4 shrink-0" /> {label}
+                  </NavLink>
+                ))}
               </div>
             ))}
           </nav>
@@ -126,7 +122,7 @@ export default function MasterLayout() {
             to="/"
             className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white dark:bg-[#090F1E] border-2 border-[#102B69] dark:border-[#D6F45A]/60 text-xs font-extrabold text-[#102B69] dark:text-[#D6F45A] hover:bg-[#EAF1FF] transition"
           >
-            <Home className="w-4 h-4" /> {t("common.publicPortal")}
+            <Home className="w-4 h-4" /> {uiText.common.publicPortal}
           </Link>
           <button
             onClick={async () => {
@@ -135,7 +131,7 @@ export default function MasterLayout() {
             }}
             className="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-full text-xs font-extrabold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
           >
-            <LogOut className="w-4 h-4" /> {t("common.logout")}
+            <LogOut className="w-4 h-4" /> {uiText.common.logout}
           </button>
         </div>
       </aside>
@@ -147,18 +143,17 @@ export default function MasterLayout() {
               <Menu className="w-4 h-4" />
             </button>
             <h2 className="font-display font-extrabold text-base sm:text-lg text-[#102B69] dark:text-white truncate">
-              {activeItem?.label || t("master.dashboard")}
+              {activeItem?.label || uiText.master.dashboard}
             </h2>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <LanguageToggle />
             <ThemeToggle />
             <Link
               to="/master/moderation"
               className="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-[#D6F45A] border-2 border-[#102B69] text-[#102B69] text-xs font-extrabold hover:brightness-95 transition"
             >
-              {t("master.moderation")}
+              {uiText.master.moderation}
             </Link>
           </div>
         </header>

@@ -4,15 +4,13 @@ import SEO from "../../seo/SEO";
 import TurnstileCaptcha from "../../components/auth/TurnstileCaptcha";
 import StudentPhotoEditor from "../../components/auth/StudentPhotoEditor";
 import ThemeToggle from "../../components/ui/ThemeToggle";
-import LanguageToggle from "../../components/ui/LanguageToggle";
-import { useLanguage } from "../../contexts/LanguageContext";
+import { uiText } from "../../content/uiText";
 import { authService } from "../../services/authService";
 import { campusDirectoryService } from "../../services/campusDirectoryService";
 import { API_CONFIG } from "../../services/api/apiClient";
 import { bentoToast } from "../../utils/bentoToast";
 
 export default function RegisterPage() {
-  const { t } = useLanguage();
   const facultyRequest = useRef(0);
   const programRequest = useRef(0);
   const photoEditor = useRef(null);
@@ -93,15 +91,15 @@ export default function RegisterPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!/^[A-Za-z0-9]{1,30}$/.test(form.nim.trim())) {
-      bentoToast.error(t("auth.invalidNimTitle"), t("auth.invalidNimDesc"));
+      bentoToast.error(uiText.auth.invalidNimTitle, uiText.auth.invalidNimDesc);
       return;
     }
     if (form.password.length < 10 || !/\p{L}/u.test(form.password) || !/\p{N}/u.test(form.password)) {
-      bentoToast.error(t("auth.shortPwTitle"), t("auth.shortPwDesc"));
+      bentoToast.error(uiText.auth.shortPwTitle, uiText.auth.shortPwDesc);
       return;
     }
     if (form.password !== form.password_confirmation) {
-      bentoToast.error(t("auth.pwMismatchTitle"), t("auth.pwMismatchDesc"));
+      bentoToast.error(uiText.auth.pwMismatchTitle, uiText.auth.pwMismatchDesc);
       return;
     }
     if (!API_CONFIG.useMockApi && (!form.faculty_id || !form.department_id || !form.study_program_id)) {
@@ -121,7 +119,7 @@ export default function RegisterPage() {
       return;
     }
     if (!turnstileToken) {
-      bentoToast.error(t("auth.verifyReqTitle"), t("auth.verifyReqDesc"));
+      bentoToast.error(uiText.auth.verifyReqTitle, uiText.auth.verifyReqDesc);
       return;
     }
 
@@ -141,11 +139,11 @@ export default function RegisterPage() {
         turnstile_token: turnstileToken,
       };
       await authService.register(payload);
-      bentoToast.success(t("auth.regSuccessTitle"), t("auth.regSuccessDesc"));
+      bentoToast.success(uiText.auth.regSuccessTitle, uiText.auth.regSuccessDesc);
       navigate("/verify-email", { state: { email: form.email.trim() } });
     } catch (error) {
       const firstValidationError = error.errors ? Object.values(error.errors).flat()[0] : null;
-      bentoToast.error(t("auth.regFailedTitle"), firstValidationError || error.message || t("auth.regFailedDesc"));
+      bentoToast.error(uiText.auth.regFailedTitle, firstValidationError || error.message || uiText.auth.regFailedDesc);
     } finally {
       setSubmitting(false);
       setTurnstileToken("");
@@ -158,8 +156,8 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-[#F5F7FC] dark:bg-[#090F1E] bg-subtle-dots flex items-center justify-center px-4 py-12 transition-colors">
-      <SEO title={t("auth.registerSeo")} noIndex />
-      <div className="fixed top-4 right-4 z-40 flex items-center gap-2"><LanguageToggle /><ThemeToggle /></div>
+      <SEO title={uiText.auth.registerSeo} noIndex />
+      <div className="fixed top-4 right-4 z-40 flex items-center gap-2"><ThemeToggle /></div>
 
       <div className="w-full max-w-xl rounded-[2rem] bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] bento-shadow p-7 sm:p-8 space-y-6">
         <div className="text-center space-y-2">
@@ -167,35 +165,35 @@ export default function RegisterPage() {
             <div className="w-10 h-10 rounded-full bg-white border-2 border-[#102B69] p-1"><img src="/assets/logo-ganespace.png" alt="Logo GANESPACE" className="w-full h-full object-contain" /></div>
             <span className="font-display font-extrabold text-2xl text-[#102B69] dark:text-white">GANESPACE</span>
           </Link>
-          <h1 className="font-display font-extrabold text-xl text-[#102B69] dark:text-white">{t("auth.registerTitle")}</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t("auth.registerSub")}</p>
+          <h1 className="font-display font-extrabold text-xl text-[#102B69] dark:text-white">{uiText.auth.registerTitle}</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{uiText.auth.registerSub}</p>
         </div>
 
         <form onSubmit={handleSubmit} encType="multipart/form-data" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className={labelCls}>{t("auth.fullNameLabel")}</label>
+            <label className={labelCls}>{uiText.auth.fullNameLabel}</label>
             <input name="name" required value={form.name} onChange={handleChange} className={inputCls} autoComplete="name" />
           </div>
           <div>
             <label className={labelCls}>NIM</label>
-            <input name="nim" maxLength={30} required placeholder={t("auth.nimPlaceholder")} value={form.nim} onChange={handleChange} className={inputCls} />
+            <input name="nim" maxLength={30} required placeholder={uiText.auth.nimPlaceholder} value={form.nim} onChange={handleChange} className={inputCls} />
           </div>
           <div>
-            <label className={labelCls}>{t("auth.facultyLabel")}</label>
+            <label className={labelCls}>{uiText.auth.facultyLabel}</label>
             <select name="faculty_id" required={!API_CONFIG.useMockApi} value={form.faculty_id} onChange={handleFacultyChange} disabled={loadingFaculties} className={inputCls}>
               <option value="">{loadingFaculties ? "Memuat fakultas..." : "Pilih fakultas"}</option>
               {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelCls}>{t("auth.deptLabel")}</label>
+            <label className={labelCls}>{uiText.auth.deptLabel}</label>
             <select name="department_id" required value={form.department_id} onChange={handleDepartmentChange} disabled={!form.faculty_id || loadingDepartments} className={inputCls}>
               <option value="">{loadingDepartments ? "Memuat jurusan..." : "Pilih jurusan"}</option>
               {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelCls}>{t("auth.prodiLabel")}</label>
+            <label className={labelCls}>{uiText.auth.prodiLabel}</label>
             <select name="study_program_id" required value={form.study_program_id} onChange={handleChange} disabled={!form.department_id || loadingPrograms} className={inputCls}>
               <option value="">{loadingPrograms ? "Memuat program studi..." : "Pilih program studi"}</option>
               {studyPrograms.map((program) => <option key={program.id} value={program.id}>{program.name}</option>)}
@@ -211,15 +209,15 @@ export default function RegisterPage() {
           )}
 
           <div className="sm:col-span-2">
-            <label className={labelCls}>{t("auth.campusEmailLabel")}</label>
+            <label className={labelCls}>{uiText.auth.campusEmailLabel}</label>
             <input type="email" name="email" required placeholder="nama@undiksha.ac.id" value={form.email} onChange={handleChange} className={inputCls} autoComplete="email" />
           </div>
           <div>
-            <label className={labelCls}>{t("auth.passwordLabel")}</label>
+            <label className={labelCls}>{uiText.auth.passwordLabel}</label>
             <input type="password" name="password" required minLength={10} value={form.password} onChange={handleChange} className={inputCls} autoComplete="new-password" />
           </div>
           <div>
-            <label className={labelCls}>{t("auth.confirmPasswordLabel")}</label>
+            <label className={labelCls}>{uiText.auth.confirmPasswordLabel}</label>
             <input type="password" name="password_confirmation" required minLength={10} value={form.password_confirmation} onChange={handleChange} className={inputCls} autoComplete="new-password" />
           </div>
           <div className="sm:col-span-2">
@@ -230,12 +228,12 @@ export default function RegisterPage() {
           <div className="sm:col-span-2"><TurnstileCaptcha key={captchaAttempt} onVerify={setTurnstileToken} /></div>
           <div className="sm:col-span-2">
             <button type="submit" disabled={submitting || (!API_CONFIG.useMockApi && faculties.length === 0)} className="w-full py-3.5 rounded-full bg-[#102B69] dark:bg-[#D6F45A] text-[#D6F45A] dark:text-[#102B69] border-2 border-[#102B69] font-display font-extrabold text-sm hover:opacity-95 disabled:opacity-50 transition">
-              {submitting ? t("auth.registering") : t("auth.registerBtn")}
+              {submitting ? uiText.auth.registering : uiText.auth.registerBtn}
             </button>
           </div>
         </form>
 
-        <p className="text-center text-xs text-slate-600 dark:text-slate-400">{t("auth.hasAccount")} <Link to="/login" className="font-extrabold text-[#1649B8] dark:text-[#D6F45A] hover:underline">{t("auth.signInBtn")}</Link></p>
+        <p className="text-center text-xs text-slate-600 dark:text-slate-400">{uiText.auth.hasAccount} <Link to="/login" className="font-extrabold text-[#1649B8] dark:text-[#D6F45A] hover:underline">{uiText.auth.signInBtn}</Link></p>
       </div>
     </div>
   );

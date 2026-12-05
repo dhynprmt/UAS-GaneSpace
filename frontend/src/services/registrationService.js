@@ -2,7 +2,19 @@ import apiClient, { API_CONFIG, allPages } from "./api/apiClient";
 import { MOCK_REGISTRATIONS } from "../mocks/registrations";
 import { eventStore } from "../mocks/eventStore";
 
-const fromApi = (row) => ({ ...row, status: row.status === "active" ? "registered" : row.status });
+const fromApi = (row) => {
+  const status = row.status === "active" ? "registered" : row.status;
+  const startMs = row.start_datetime ? new Date(row.start_datetime).getTime() : NaN;
+  const fallbackCanCancel =
+    status === "registered" && (Number.isNaN(startMs) || Date.now() < startMs);
+
+  return {
+    ...row,
+    status,
+    can_cancel: typeof row.can_cancel === "boolean" ? row.can_cancel : fallbackCanCancel,
+    cancellation_reason: row.cancellation_reason || "",
+  };
+};
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let devRegistrations = MOCK_REGISTRATIONS.map((r) => ({
@@ -42,6 +54,7 @@ export const registrationService = {
         status: "registered",
         registered_at: new Date().toISOString(),
         can_cancel: true,
+        cancellation_reason: "",
       };
 
       devRegistrations = [newReg, ...devRegistrations];
@@ -81,7 +94,7 @@ export const registrationService = {
     return { ...fromApi(res.data.data), verification_url: res.data.verification_url };
   },
 
-  cancelRegistration: async (id) => {
+  cancelRegistration: async (id, reason = "") => {
     if (API_CONFIG.useMockApi) {
       await wait(280);
       const existing = devRegistrations.find((r) => r.id === id);
@@ -91,6 +104,7 @@ export const registrationService = {
               ...r,
               status: "cancelled",
               can_cancel: false,
+              cancellation_reason: reason,
               cancelled_at: new Date().toISOString(),
             }
           : r
@@ -105,7 +119,7 @@ export const registrationService = {
       }
       return { message: "Pendaftaran berhasil dibatalkan." };
     }
-    const res = await apiClient.post(`/me/registrations/${id}/cancel`);
+    const res = await apiClient.post(`/me/registrations/${id}/cancel`, { reason });
     return res.data;
   },
 

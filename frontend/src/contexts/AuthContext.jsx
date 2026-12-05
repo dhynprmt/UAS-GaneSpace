@@ -12,7 +12,7 @@ function getRoles(user) {
 
 function primaryRole(user) {
   const roles = getRoles(user);
-  return ["super_admin", "event_admin", "student"].find((role) => roles.includes(role)) || roles[0] || "guest";
+  return ["super_admin", "lecturer", "event_admin", "student"].find((role) => roles.includes(role)) || roles[0] || "guest";
 }
 
 export function AuthProvider({ children }) {
@@ -29,7 +29,6 @@ export function AuthProvider({ children }) {
     try {
       setUnreadNotifications(await notificationService.getUnreadCount());
     } catch {
-      // The inbox exposes its own loading and error states.
       setUnreadNotifications(0);
     }
   }, []);
