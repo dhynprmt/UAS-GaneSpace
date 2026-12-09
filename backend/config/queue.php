@@ -50,7 +50,7 @@ return [
             'table' => 'jobs',
             'queue' => 'ganespace-mail',
             'retry_after' => 120,
-            'after_commit' => false,
+            'after_commit' => true,
         ],
 
         'beanstalkd' => [

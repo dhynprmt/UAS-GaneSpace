@@ -27,7 +27,7 @@ class StudentNoticeService
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             // Same database connection as the domain transaction. Workers see this job only after commit.
-            SendStudentNotice::dispatch($delivery)->onConnection('ganespace_mail')->beforeCommit();
+            SendStudentNotice::dispatch($delivery)->onConnection('ganespace_mail')->afterCommit();
         });
     }
 
