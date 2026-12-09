@@ -22,6 +22,10 @@ class EventService
     {
         $type = EventType::with('category')->findOrFail($data['event_type_id']);
         $payload = $this->normalize($data, $type);
+        $payload['has_skp'] = (bool) ($data['has_skp'] ?? false);
+        $payload['skp_points'] = $payload['has_skp']
+            ? max(1, (int) ($data['skp_points'] ?? 1))
+            : 0;
         $payload['slug'] = $this->uniqueSlug($data['title']);
         $payload['created_by'] = $actor->id;
         $payload['publication_status'] = 'draft';

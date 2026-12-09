@@ -182,11 +182,10 @@ class EventController extends Controller
         $hasSkp = $isSempro ? false : (bool) ($skp['has_skp'] ?? false);
         $skpPoints = $hasSkp ? max(1, (int) ($skp['skp_points'] ?? 1)) : 0;
 
+        $data['has_skp'] = $hasSkp;
+        $data['skp_points'] = $skpPoints;
+
         $event = $this->events->create($data, $user, $request);
-        $event->forceFill([
-            'has_skp' => $hasSkp,
-            'skp_points' => $skpPoints,
-        ])->save();
 
         return (new EventResource($event->fresh(['organization', 'eventType.category', 'media'])))
             ->response()

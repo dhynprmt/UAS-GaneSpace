@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo,HasMany,HasOne,BelongsToMa
 class Event extends Model
 {
     use SoftDeletes;
-    protected $fillable = ['organization_id', 'event_type_id', 'created_by', 'updated_by', 'title', 'slug', 'description', 'objectives', 'topics', 'participant_requirements', 'start_at', 'end_at', 'location_mode', 'venue_name', 'venue_address', 'meeting_url_encrypted', 'capacity', 'registration_opens_at', 'registration_closes_at', 'external_registration_url', 'contact_name', 'contact_email', 'contact_phone', 'publication_status', 'published_at', 'cancelled_at', 'cancelled_by', 'cancellation_reason'];
+    protected $fillable = ['organization_id', 'event_type_id', 'created_by', 'updated_by', 'title', 'slug', 'description', 'objectives', 'topics', 'participant_requirements', 'start_at', 'end_at', 'location_mode', 'venue_name', 'venue_address', 'meeting_url_encrypted', 'capacity', 'registration_opens_at', 'registration_closes_at', 'external_registration_url', 'contact_name', 'contact_email', 'contact_phone', 'publication_status', 'published_at', 'cancelled_at', 'cancelled_by', 'cancellation_reason', 'has_skp', 'skp_points', 'has_skp' => 'boolean','skp_points' => 'integer'];
     protected $hidden = ['meeting_url_encrypted'];
 
     protected function casts(): array
