@@ -1,0 +1,51 @@
+{
+    admin off
+    persist_config off
+    auto_https off
+
+    log {
+        format json
+    }
+
+    servers {
+        trusted_proxies static private_ranges 100.0.0.0/8
+    }
+}
+
+:{$PORT:80} {
+    log {
+        format json
+    }
+
+    respond /health 200
+
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    encode {
+        gzip
+        zstd
+    }
+
+    @backend path /api /api/* /sanctum/* /storage/*
+    handle @backend {
+        reverse_proxy {$BACKEND_UPSTREAM} {
+            header_up Host {http.request.host}
+            header_up X-Forwarded-Host {http.request.host}
+            header_up X-Forwarded-Proto https
+            header_up X-Forwarded-Port 443
+        }
+    }
+
+    handle {
+        root * /app/dist
+        try_files {path} {path}.html {path}/index.html /index.html
+        file_server {
+            hide .git
+            hide .env*
+        }
+    }
+}
