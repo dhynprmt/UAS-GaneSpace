@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, Save, Upload, X } from "lucide-react";
 import SEO from "../../seo/SEO";
@@ -81,7 +81,10 @@ export default function AdminEventFormPage({ mode = "admin" }) {
   const navigate = useNavigate();
 
   const [form, setForm] = useState(emptyForm);
+  const creationKey = useRef(null);
+  const submissionPending = useRef(false);
   const [gallery, setGallery] = useState([]);
+  const [posterRetry, setPosterRetry] = useState(null);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [organizations, setOrganizations] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
@@ -156,6 +159,8 @@ export default function AdminEventFormPage({ mode = "admin" }) {
           setGallery(event.gallery || []);
           setForm((previous) => ({
             ...previous,
+            poster_file: null,
+            remove_poster: false,
             organization_id: String(event.organization_id || event.organization?.id || ""),
             event_type_id: resolvedTypeId,
             title: event.title || "",
@@ -218,15 +223,19 @@ export default function AdminEventFormPage({ mode = "admin" }) {
       event.target.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => setForm((previous) => ({
+    const preview = URL.createObjectURL(file);
+    setForm((previous) => ({
       ...previous,
       poster_file: file,
-      poster_url: String(reader.result || ""),
+      poster_url: preview,
       remove_poster: false,
     }));
-    reader.readAsDataURL(file);
   };
+
+  useEffect(() => {
+    const url = form.poster_url;
+    return () => { if (url.startsWith("blob:")) URL.revokeObjectURL(url); };
+  }, [form.poster_url]);
 
   const removePoster = () => {
     setForm((previous) => ({
@@ -239,6 +248,7 @@ export default function AdminEventFormPage({ mode = "admin" }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submissionPending.current) return;
     if (!form.organization_id || !form.event_type_id) {
       bentoToast.error("Data belum lengkap", "Pilih unit/organisasi dan tipe kegiatan terlebih dahulu.");
       return;
@@ -281,6 +291,7 @@ export default function AdminEventFormPage({ mode = "admin" }) {
       return;
     }
 
+    submissionPending.current = true;
     setSubmitting(true);
     try {
       const payload = {
@@ -310,7 +321,7 @@ export default function AdminEventFormPage({ mode = "admin" }) {
 
       const savedEvent = isEdit
         ? await adminService.updateEvent(id, payload)
-        : await adminService.createEvent(payload);
+        : await adminService.createEvent(payload, creationKey.current ??= globalThis.crypto?.randomUUID?.());
 
       if (form.remove_poster && form.poster_id) {
         await adminService.deleteEventMedia(savedEvent.id, form.poster_id);
@@ -320,7 +331,7 @@ export default function AdminEventFormPage({ mode = "admin" }) {
           await adminService.uploadEventMedia(savedEvent.id, form.poster_file, "poster", form.poster_alt_text);
         } catch (err) {
           bentoToast.error("Event tersimpan, poster gagal diunggah", err.message);
-          if (!isEdit) navigate(`${basePath}/${savedEvent.id}/edit`, { replace: true });
+          setPosterRetry({ eventId: savedEvent.id, file: form.poster_file, altText: form.poster_alt_text });
           return;
         }
       }
@@ -336,6 +347,23 @@ export default function AdminEventFormPage({ mode = "admin" }) {
         : "";
       bentoToast.error(uiText.admin.saveFailedTitle, [error.message, validationMessages].filter(Boolean).join("\n") || uiText.common.tryAgain);
     } finally {
+      submissionPending.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const retryPoster = async () => {
+    if (submissionPending.current) return;
+    submissionPending.current = true;
+    setSubmitting(true);
+    try {
+      await adminService.uploadEventMedia(posterRetry.eventId, posterRetry.file, "poster", posterRetry.altText);
+      bentoToast.success("Poster tersimpan", form.title);
+      navigate(basePath);
+    } catch (error) {
+      bentoToast.error("Poster gagal diunggah", error.message);
+    } finally {
+      submissionPending.current = false;
       setSubmitting(false);
     }
   };
@@ -345,6 +373,17 @@ export default function AdminEventFormPage({ mode = "admin" }) {
 
   if (loading) return <div className="p-8 text-sm text-slate-500">Memuat formulir...</div>;
   if (loadError) return <div className="rounded-2xl border-2 border-red-300 bg-red-50 p-5 text-sm text-red-700">{loadError}</div>;
+
+  if (posterRetry) return (
+    <section className="space-y-4 rounded-2xl border p-5">
+      <h1 className="font-bold">Event tersimpan, poster belum terkonfirmasi</h1>
+      <p>Anda dapat mengunggah ulang poster untuk “{form.title}”.</p>
+      <button type="button" disabled={submitting} onClick={retryPoster} className="font-bold underline">
+        {submitting ? "Mengunggah..." : "Coba unggah poster lagi"}
+      </button>
+      <Link to={basePath} className="block underline">Kembali ke daftar event</Link>
+    </section>
+  );
 
   return (
     <div className="max-w-5xl space-y-6">

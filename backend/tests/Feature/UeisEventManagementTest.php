@@ -15,7 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\DatabaseTestCase;
 
-/** Run only against a disposable MariaDB ueis_test database. */
+/** Run only against a disposable ueis_test database. */
 class UeisEventManagementTest extends DatabaseTestCase
 {
 
@@ -137,6 +137,46 @@ class UeisEventManagementTest extends DatabaseTestCase
             'organization_id' => $organization->id,
             'publication_status' => 'draft',
         ]);
+    }
+
+    public function test_retry_returns_the_same_draft_and_preserves_skp(): void
+    {
+        $admin = $this->user('retry@example.test');
+        $org = $this->organization('retry');
+        app(RoleAssignmentService::class)->assign($admin, 'event_admin', $org->id);
+        $this->actingAs($admin);
+        $payload = $this->eventPayload($org) + ['has_skp' => true, 'skp_points' => 10];
+        $headers = ['Idempotency-Key' => (string) \Illuminate\Support\Str::uuid()];
+        $id = $this->postJson('/api/admin/events', $payload, $headers)->assertCreated()
+            ->assertJsonPath('data.has_skp', true)->assertJsonPath('data.skp_points', 10)->json('data.id');
+        $this->postJson('/api/admin/events', $payload, $headers)->assertCreated()->assertJsonPath('data.id', $id);
+        $this->postJson('/api/admin/events', array_merge($payload, ['title' => 'Changed']), $headers)->assertConflict();
+        $this->assertSame(1, Event::where('organization_id', $org->id)->count());
+        $this->assertDatabaseHas('events', ['id' => $id, 'has_skp' => true, 'skp_points' => 10]);
+    }
+
+    public function test_separate_submissions_with_the_same_title_have_distinct_slugs(): void
+    {
+        $admin = $this->user('same-title@example.test');
+        $organization = $this->organization('same-title');
+        app(RoleAssignmentService::class)->assign($admin, 'event_admin', $organization->id);
+        $payload = $this->eventPayload($organization);
+        $first = $this->actingAs($admin)->postJson('/api/admin/events', $payload)->assertCreated();
+        $second = $this->postJson('/api/admin/events', $payload)->assertCreated();
+        $this->assertNotSame($first->json('data.slug'), $second->json('data.slug'));
+        $this->assertDatabaseHas('events', ['id' => $second->json('data.id'), 'has_skp' => false, 'skp_points' => 0]);
+        $this->getJson('/api/admin/events?q=ueis&category=academic&per_page=1&page=2')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 2);
+        $this->getJson('/api/admin/events?category=non-academic')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_invalid_create_and_unassigned_organization_are_rejected(): void
+    {
+        $admin = $this->user('invalid@example.test');
+        $own = $this->organization('owned');
+        app(RoleAssignmentService::class)->assign($admin, 'event_admin', $own->id);
+        $this->actingAs($admin)->postJson('/api/admin/events', [])->assertUnprocessable()->assertJsonValidationErrors('title');
+        $this->postJson('/api/admin/events', $this->eventPayload($this->organization('outside')))->assertForbidden();
     }
 
     public function test_super_admin_can_cancel_event_and_moderation_log_is_preserved(): void

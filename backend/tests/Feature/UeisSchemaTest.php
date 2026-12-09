@@ -2,14 +2,14 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\DatabaseTestCase;
 
 /**
- * Run against a disposable MariaDB TEST database (never production).
+ * Run against a disposable TEST database (never production).
  * This test intentionally checks that the critical schema was created.
  */
 class UeisSchemaTest extends DatabaseTestCase
@@ -32,16 +32,10 @@ class UeisSchemaTest extends DatabaseTestCase
         ]));
     }
 
-    public function test_mariadb_generated_uniqueness_indexes_exist(): void
+    public function test_generated_uniqueness_indexes_exist(): void
     {
-        $this->assertSame('mysql', DB::connection()->getDriverName());
-        $result = DB::select("SELECT TABLE_NAME, INDEX_NAME FROM information_schema.STATISTICS
-            WHERE TABLE_SCHEMA = DATABASE()
-            AND INDEX_NAME IN ('uq_registration_active_student', 'uq_user_role_active_scope')
-            GROUP BY TABLE_NAME, INDEX_NAME");
-        $pairs = collect($result)->map(fn ($row) => $row->TABLE_NAME . '.' . $row->INDEX_NAME)->all();
-        $this->assertContains('registrations.uq_registration_active_student', $pairs);
-        $this->assertContains('user_roles.uq_user_role_active_scope', $pairs);
+        $this->assertTrue(Schema::hasIndex('registrations', 'uq_registration_active_student', 'unique'));
+        $this->assertTrue(Schema::hasIndex('user_roles', 'uq_user_role_active_scope', 'unique'));
     }
 
     public function test_role_history_allows_reassignment_but_not_duplicate_active_scope(): void
@@ -112,10 +106,10 @@ class UeisSchemaTest extends DatabaseTestCase
     private function assertDuplicateRejected(callable $attempt): void
     {
         try {
-            $attempt();
+            DB::transaction($attempt);
             $this->fail('A duplicate active record was incorrectly accepted.');
-        } catch (QueryException $exception) {
-            $this->assertStringContainsString('Duplicate entry', $exception->getMessage());
+        } catch (UniqueConstraintViolationException $exception) {
+            $this->assertContains((string) $exception->getCode(), ['23505', '23000']);
         }
     }
 }

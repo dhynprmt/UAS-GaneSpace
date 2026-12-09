@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Edit, Plus, Search, Send, Trash2, Users } from "lucide-react";
+import EventPagination from "../../components/events/EventPagination";
 import SEO from "../../seo/SEO";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { EmptyState } from "../../components/ui/StateViews";
@@ -13,32 +14,43 @@ import { bentoToast } from "../../utils/bentoToast";
 export default function AdminEventsPage() {
   const { user } = useAuth();
 
-  const [events, setEvents] = useState([]);
+  const [result, setResult] = useState(null);
   const [search, setSearch] = useState("");
   const [domainFilter, setDomainFilter] = useState("all");
-  const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(null);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      const list = await adminService.getAdminEvents(user?.organization);
-      setEvents(list);
-    } catch (err) {
-      bentoToast.error(uiText.common.actionFailed, err.message || uiText.common.tryAgain);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const [revision, setRevision] = useState(0);
+
+  const params = useMemo(() => ({ organization: user?.organization, page, search: query, domain: domainFilter }),
+    [user?.organization, page, query, domainFilter]);
+  const loading = result?.params !== params || result?.revision !== revision;
+  const events = result?.rows ?? [];
+  const meta = result?.meta;
 
   useEffect(() => {
-    let active = true;
-    adminService.getAdminEvents(user?.organization)
-      .then((list) => { if (active) setEvents(list); })
-      .catch((error) => { if (active) bentoToast.error(uiText.common.actionFailed, error.message || uiText.common.tryAgain); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [user?.organization]);
+    const timer = setTimeout(() => {
+      setQuery(search.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    adminService.getAdminEventPage({ ...params, signal: controller.signal }).then(({ rows, meta: pagination }) => {
+      if (controller.signal.aborted) return;
+      setResult({ params, revision, rows, meta: pagination });
+      if (params.page > pagination.last_page) setPage(pagination.last_page);
+    }).catch((error) => {
+      if (!controller.signal.aborted) {
+        setResult({ params, revision, rows: [], meta: null });
+        bentoToast.error(uiText.common.actionFailed, error.message);
+      }
+    });
+    return () => controller.abort();
+  }, [params, revision]);
 
   const handlePublish = async (ev) => {
     try {
@@ -47,7 +59,7 @@ export default function AdminEventsPage() {
         ev.is_published ? uiText.admin.movedToDraft : uiText.admin.eventPublished,
         ev.title
       );
-      load();
+      setRevision((value) => value + 1);
     } catch (err) {
       bentoToast.error(uiText.common.actionFailed, err.message || uiText.admin.publishFailed);
     }
@@ -63,17 +75,11 @@ export default function AdminEventsPage() {
         uiText.admin.eventDeletedDesc({ title: deletedTitle })
       );
       setConfirmDelete(null);
-      load();
+      setRevision((value) => value + 1);
     } catch (err) {
       bentoToast.error(uiText.admin.deleteFailed, err.message || uiText.common.tryAgain);
     }
   };
-
-  const filtered = events.filter((e) => {
-    const matchText = e.title.toLowerCase().includes(search.toLowerCase());
-    const matchDomain = domainFilter === "all" || e.domain === domainFilter;
-    return matchText && matchDomain;
-  });
 
   return (
     <div className="space-y-6">
@@ -106,7 +112,7 @@ export default function AdminEventsPage() {
           ].map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setDomainFilter(tab.key)}
+              onClick={() => { setDomainFilter(tab.key); setPage(1); }}
               className={`px-4 py-2 rounded-full text-xs font-extrabold border-2 border-[#102B69] dark:border-[#D6F45A] transition ${
                 domainFilter === tab.key
                   ? "bg-[#D6F45A] text-[#102B69] shadow-[0_3px_0_0_#102B69]"
@@ -122,6 +128,7 @@ export default function AdminEventsPage() {
           <Search className="w-4 h-4 text-[#1649B8] dark:text-[#D6F45A] absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            maxLength={120}
             placeholder={uiText.admin.searchEventPh}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -132,7 +139,7 @@ export default function AdminEventsPage() {
 
       {loading ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">{uiText.admin.loadingEvents}</p>
-      ) : filtered.length === 0 ? (
+      ) : events.length === 0 ? (
         <EmptyState title={uiText.admin.noEventsTitle} description={uiText.admin.noEventsDesc} />
       ) : (
         <div className="rounded-[2rem] bg-white dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A] bento-shadow overflow-x-auto">
@@ -147,7 +154,7 @@ export default function AdminEventsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
-              {filtered.map((ev) => (
+              {events.map((ev) => (
                 <tr key={ev.id} className="hover:bg-[#F5F7FC] dark:hover:bg-slate-800/40">
                   <td className="p-4">
                     <p className="font-extrabold text-[#102B69] dark:text-white">{ev.title}</p>
@@ -204,6 +211,8 @@ export default function AdminEventsPage() {
           </table>
         </div>
       )}
+
+      {!loading && <EventPagination meta={meta} change={setPage} />}
 
       {confirmDelete && (
         <div className="fixed inset-0 z-50 bg-[#102B69]/50 backdrop-blur-xs flex items-center justify-center p-4">

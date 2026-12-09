@@ -68,8 +68,9 @@ class GaneSpaceLifecycleTest extends DatabaseTestCase
         $this->getJson($participants)->assertForbidden();
         $this->actingAs($this->admin)->getJson($participants.'?search=LC&status=active')->assertOk()->assertJsonCount(1,'data');
         $this->getJson($participants.'?search=unknown')->assertOk()->assertJsonCount(0,'data');
-        $this->actingAs($this->student)->postJson($uri.'/cancel')->assertOk();
-        $this->postJson($uri.'/cancel')->assertConflict();
+        $this->actingAs($this->student)->postJson($uri.'/cancel')->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson($uri.'/cancel', ['reason' => 'Schedule conflict'])->assertOk();
+        $this->postJson($uri.'/cancel', ['reason' => 'Schedule conflict'])->assertUnprocessable();
         $next = $this->book($this->student)->assertCreated()->json('data.id');
         $this->assertNotSame($id, $next);
         $this->getJson('/api/me/registrations')->assertOk()->assertJsonCount(2,'data');
@@ -145,7 +146,7 @@ class GaneSpaceLifecycleTest extends DatabaseTestCase
         $this->getJson($path.'/qr')->assertNotFound();
         $public = '/api/receipts/verify/'.$record->public_uuid;
         $this->getJson($public)->assertOk()->assertExactJson(['data'=>['event_title'=>'Seminar Lifecycle','status'=>'active']]);
-        $this->actingAs($this->student)->postJson($path.'/cancel')->assertOk();
+        $this->actingAs($this->student)->postJson($path.'/cancel', ['reason' => 'Schedule conflict'])->assertOk();
         $this->get($path.'/receipt')->assertOk();
         $this->getJson($public)->assertOk()->assertExactJson(['data'=>['event_title'=>'Seminar Lifecycle','status'=>'cancelled']]);
         $this->getJson('/api/receipts/verify/'.\Illuminate\Support\Str::uuid())->assertNotFound();
@@ -159,12 +160,16 @@ class GaneSpaceLifecycleTest extends DatabaseTestCase
             'name'=>'Test organization', 'organization_type'=>'campus_unit',
         ])->assertCreated()->json('data.id');
         $this->patchJson("/api/master/organizations/$org", ['name'=>'Updated organization'])->assertOk();
-        $assignment = $this->postJson('/api/master/user-roles', ['user_id'=>$this->other->id,
+        $this->postJson('/api/master/user-roles', ['user_id' => $this->other->id,
+            'role_slug' => 'event_admin', 'organization_id' => $org])->assertUnprocessable();
+        $staff = User::create(['name' => 'Staff', 'email' => 'staff@lifecycle.test',
+            'account_status' => 'active', 'password' => 'ValidPassword123']);
+        $assignment = $this->postJson('/api/master/user-roles', ['user_id'=>$staff->id,
             'role_slug'=>'event_admin', 'organization_id'=>$org])->assertCreated()->json('data.id');
-        $this->actingAs($this->other)->getJson('/api/admin/organizations')->assertOk()
+        $this->actingAs($staff)->getJson('/api/admin/organizations')->assertOk()
             ->assertJsonFragment(['name'=>'Updated organization']);
         $this->actingAs($this->admin)->deleteJson("/api/master/user-roles/$assignment")->assertOk();
-        $this->assertFalse($this->other->managesOrganization($org));
+        $this->assertFalse($staff->managesOrganization($org));
 
         $faculty = $this->postJson('/api/master/faculties',['name'=>'New faculty','code'=>'NEWF'])->assertCreated()->json('data.id');
         $dept = $this->postJson('/api/master/departments',['name'=>'New department','code'=>'NEWD','faculty_id'=>$faculty])

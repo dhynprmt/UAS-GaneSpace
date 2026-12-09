@@ -5,6 +5,12 @@ import { normalizeEventResource, unwrapEventCollection } from "./eventMapper";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const typeRequests = new Map();
+
+export function invalidateEventTypes() {
+  typeRequests.clear();
+}
+
 export const eventService = {
   getEvents: async (params = {}) => {
     if (API_CONFIG.useMockApi) {
@@ -140,7 +146,15 @@ export const eventService = {
           },
         }));
     }
-    const res = await apiClient.get("/event-types", { params: category ? { category } : {} });
-    return res.data.data || res.data;
+    const cached = typeRequests.get(category);
+    if (cached && cached.expires > Date.now()) return cached.promise;
+    const promise = apiClient.get("/event-types", { params: category ? { category } : {} })
+      .then(({ data }) => data.data || data)
+      .catch((error) => {
+        if (typeRequests.get(category)?.promise === promise) typeRequests.delete(category);
+        throw error;
+      });
+    typeRequests.set(category, { promise, expires: Date.now() + 30_000 });
+    return promise;
   },
 };

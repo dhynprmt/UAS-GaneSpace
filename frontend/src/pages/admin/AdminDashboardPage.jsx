@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Plus } from "lucide-react";
 import SEO from "../../seo/SEO";
+import { bentoToast } from "../../utils/bentoToast";
 import StatusBadge from "../../components/ui/StatusBadge";
 import BentoIcon from "../../components/ui/BentoIcons";
 import { useAuth } from "../../contexts/AuthContext";
@@ -15,16 +16,20 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
     const load = async () => {
       setLoading(true);
       try {
-        const list = await adminService.getAdminEvents(user?.organization);
-        setEvents(list);
+        const list = await adminService.getAdminEvents(user?.organization, controller.signal);
+        if (!controller.signal.aborted) setEvents(list);
+      } catch (error) {
+        if (!controller.signal.aborted) bentoToast.error(uiText.common.actionFailed, error.message);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     load();
+    return () => controller.abort();
   }, [user?.organization]);
 
   const totalParticipants = events.reduce((acc, e) => acc + (e.active_registrations || 0), 0);

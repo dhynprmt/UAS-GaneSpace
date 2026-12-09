@@ -12,18 +12,18 @@ class OrganizationController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        if (! $user->isSuperAdmin() && ! $user->hasActiveRole('event_admin')) {
+        $isSuper = $user->isSuperAdmin();
+        if (! $isSuper && ! $user->hasActiveRole('event_admin')) {
             abort(403, 'Event Admin or Super Admin access is required.');
         }
 
         $query = Organization::query()->where('is_active', true)->with(['parent', 'faculty']);
 
-        if (! $user->isSuperAdmin()) {
+        if (! $isSuper) {
             $organizationIds = $user->roleAssignments()
                 ->whereNull('revoked_at')
                 ->whereHas('role', fn ($q) => $q->where('slug', 'event_admin'))
-                ->whereHas('organization', fn ($q) => $q->where('is_active', true))
-                ->pluck('organization_id');
+                ->select('organization_id');
 
             $query->whereIn('id', $organizationIds);
         }

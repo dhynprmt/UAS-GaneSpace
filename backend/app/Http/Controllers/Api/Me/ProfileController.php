@@ -18,8 +18,8 @@ class ProfileController extends Controller
     public function show(Request $request): MeResource
     {
         return new MeResource($request->user()->load(
-            'roleAssignments.role', 'roleAssignments.organization',
-            'studentProfile.studyProgram.department.faculty'
+            ['roleAssignments' => fn ($roles) => $roles->whereNull('revoked_at')->with(['role', 'organization']),
+                'studentProfile.studyProgram.department.faculty']
         ));
     }
 

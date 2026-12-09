@@ -1,4 +1,5 @@
 import apiClient, { API_CONFIG, allPages, unwrapCollection } from "./api/apiClient";
+import { invalidateEventTypes } from "./eventService";
 import { eventStore } from "../mocks/eventStore";
 import { normalizeEventResource, normalizeOrganizationResource } from "./eventMapper";
 import {
@@ -12,12 +13,6 @@ import {
 } from "../mocks/adminData";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const unavailable = (message) => {
-  const error = new Error(message);
-  error.status = 501;
-  return error;
-};
-
 let devOrgs = [...MOCK_ORGANIZATIONS];
 let devUsers = [...MOCK_USERS];
 let devVerifications = [...MOCK_STUDENT_VERIFICATIONS];
@@ -27,10 +22,17 @@ let devSessions = [...MOCK_ADMIN_SESSIONS];
 
 export const adminService = {
   catalogRows: (kind) => allPages(`/master/${kind}`),
-  saveCatalogRow: (kind, id, payload) => id
-    ? apiClient.patch(`/master/${kind}/${id}`, payload)
-    : apiClient.post(`/master/${kind}`, payload),
-  deleteEventType: (id) => apiClient.delete(`/master/event-types/${id}`),
+  saveCatalogRow: async (kind, id, payload) => {
+    const result = id ? await apiClient.patch(`/master/${kind}/${id}`, payload)
+      : await apiClient.post(`/master/${kind}`, payload);
+    if (["event-types", "event-categories"].includes(kind)) invalidateEventTypes();
+    return result;
+  },
+  deleteEventType: async (id) => {
+    const result = await apiClient.delete(`/master/event-types/${id}`);
+    invalidateEventTypes();
+    return result;
+  },
   revokeRole: (id) => apiClient.delete(`/master/user-roles/${id}`),
 
   // Event Admin: organization-scoped event management.
@@ -40,13 +42,28 @@ export const adminService = {
     return unwrapCollection(response.data).map(normalizeOrganizationResource);
   },
 
-  getAdminEvents: async (organizationName = "HMJ Teknik Informatika") => {
+  getAdminEvents: async (organizationName = "HMJ Teknik Informatika", signal) => {
     if (API_CONFIG.useMockApi) {
       await wait(180);
       return eventStore.getAll().filter((event) => event.organizer === organizationName);
     }
-    const rows = await allPages("/admin/events", { per_page: 100 });
+    const rows = await allPages("/admin/events", { per_page: 100 }, signal);
     return rows.map((event) => normalizeEventResource(event, "admin"));
+  },
+
+  getAdminEventPage: async ({ organization, page, search, domain, signal }) => {
+    const perPage = 20;
+    if (API_CONFIG.useMockApi) {
+      const rows = (await adminService.getAdminEvents(organization)).filter((event) =>
+        event.title.toLowerCase().includes(search.toLowerCase()) && (domain === "all" || event.domain === domain));
+      return { rows: rows.slice((page - 1) * perPage, page * perPage),
+        meta: { current_page: page, last_page: Math.max(1, Math.ceil(rows.length / perPage)) } };
+    }
+    const { data } = await apiClient.get("/admin/events", { signal, params: {
+      page, per_page: perPage, q: search || undefined,
+      category: domain === "all" ? undefined : domain.replace("_", "-"),
+    } });
+    return { rows: unwrapCollection(data).map((event) => normalizeEventResource(event, "admin")), meta: data.meta };
   },
 
   getAdminEventById: async (id) => {
@@ -58,7 +75,7 @@ export const adminService = {
     return normalizeEventResource(response.data.data || response.data, "admin");
   },
 
-  createEvent: async (payload) => {
+  createEvent: async (payload, creationKey) => {
     if (API_CONFIG.useMockApi) {
       await wait(280);
       return eventStore.add({
@@ -74,7 +91,13 @@ export const adminService = {
     delete eventPayload.poster_file;
     delete eventPayload.poster_url;
     delete eventPayload.poster_alt_text;
-    const response = await apiClient.post("/admin/events", eventPayload);
+    const response = await apiClient.post("/admin/events", eventPayload, {
+      timeout: 45000,
+      headers: creationKey ? { "Idempotency-Key": creationKey } : {},
+    });
+    if (!response.data?.data?.id && !response.data?.id) {
+      throw new Error("Server belum mengonfirmasi ID event. Coba simpan kembali dari formulir ini.");
+    }
     return normalizeEventResource(response.data.data || response.data, "admin");
   },
 
@@ -100,7 +123,7 @@ export const adminService = {
     formData.append("file", file);
     formData.append("media_kind", mediaKind);
     if (altText) formData.append("alt_text", altText);
-    const response = await apiClient.post(`/admin/events/${eventId}/media`, formData);
+    const response = await apiClient.post(`/admin/events/${eventId}/media`, formData, { timeout: 45000 });
     return response.data.data || response.data;
   },
 

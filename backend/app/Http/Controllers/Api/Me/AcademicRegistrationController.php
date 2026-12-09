@@ -150,8 +150,8 @@ class AcademicRegistrationController extends Controller
             ->latest('id')
             ->paginate(50);
 
-        $payload = RegistrationResource::collection($paginator)->response()->getData(true);
         $modelsById = $paginator->getCollection()->keyBy('id');
+        $payload = RegistrationResource::collection($paginator)->response()->getData(true);
 
         if (! empty($payload['data']) && is_array($payload['data'])) {
             foreach ($payload['data'] as &$row) {

@@ -14,7 +14,10 @@ class DemoStudentSeeder extends Seeder
     public function run(): void
     {
         $email = 'mahasiswa@ganespace.test';
-        $password = 'Mahasiswa-123';
+        $password = config('development_seed.student_password');
+        if (! is_string($password) || strlen($password) < 12) {
+            throw new \RuntimeException('Set GANESPACE_DEMO_STUDENT_PASSWORD before running this seeder.');
+        }
         $name = 'Mahasiswa Demo Undiksha';
         $nim = '2415101099';
 

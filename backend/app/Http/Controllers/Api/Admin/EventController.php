@@ -8,10 +8,10 @@ use App\Http\Requests\Events\UpdateEventRequest;
 use App\Http\Resources\EventResource;
 use App\Models\Event;
 use App\Models\User;
+use App\Models\EventType;
 use App\Services\EventService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +22,8 @@ class EventController extends Controller
     {
     }
 
-    private function isSemproEventType(int $eventTypeId): bool
+    private function isSemproEventType(?EventType $type): bool
     {
-        $type = DB::table('event_types')->where('id', $eventTypeId)->first();
         if (! $type) {
             return false;
         }
@@ -75,7 +74,7 @@ class EventController extends Controller
             return true;
         }
 
-        $isSempro = $this->isSemproEventType((int) $event->event_type_id);
+        $isSempro = $this->isSemproEventType($event->eventType);
         $allowedRole = $isSempro ? 'lecturer' : 'event_admin';
 
         return $user->roleAssignments()
@@ -91,15 +90,17 @@ class EventController extends Controller
         $filters = $request->validate([
             'organization_id' => ['nullable', 'integer', 'exists:organizations,id'],
             'publication_status' => ['nullable', Rule::in(['draft', 'published', 'unpublished'])],
+            'category' => ['nullable', Rule::in(['academic', 'non-academic'])],
             'scope' => ['nullable', Rule::in(['admin', 'lecturer'])],
             'q' => ['nullable', 'string', 'max:120'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         $user = $request->user();
-        $isSuper = $user->isSuperAdmin();
-        $isEventAdmin = $user->hasActiveRole('event_admin');
-        $isLecturer = $user->hasActiveRole('lecturer');
+        $roles = $user->roles()->pluck('slug');
+        $isSuper = $roles->contains('super_admin');
+        $isEventAdmin = $roles->contains('event_admin');
+        $isLecturer = $roles->contains('lecturer');
 
         if (! $isSuper && ! $isEventAdmin && ! $isLecturer) {
             abort(403, 'Akses Event Admin, Dosen / Staff, atau Super Admin diperlukan.');
@@ -146,13 +147,17 @@ class EventController extends Controller
         $query->when($filters['organization_id'] ?? null, fn ($q, $id) => $q->where('organization_id', $id))
             ->when($filters['publication_status'] ?? null, fn ($q, $status) => $q->where('publication_status', $status));
 
+        if (! empty($filters['category'])) {
+            $query->whereHas('eventType.category', fn ($q) => $q->where('slug', $filters['category']));
+        }
+
         if (! empty($filters['q'])) {
             $term = '%' . addcslashes($filters['q'], '%_') . '%';
-            $query->where('title', 'like', $term);
+            $query->whereLike('title', $term);
         }
 
         return EventResource::collection(
-            $query->orderByDesc('updated_at')->paginate($filters['per_page'] ?? 15)->withQueryString()
+            $query->orderByDesc('updated_at')->orderByDesc('id')->paginate($filters['per_page'] ?? 15)->withQueryString()
         );
     }
 
@@ -162,17 +167,11 @@ class EventController extends Controller
         $this->validateScheduleConsistency($data);
 
         $user = $request->user();
-        abort_unless($user->managesOrganization((int) $data['organization_id']), 403,
-            'Anda tidak ditugaskan pada organisasi yang dipilih.');
-
-        $isSempro = $this->isSemproEventType((int) $data['event_type_id']);
-
-        if ($isSempro && ! $user->isSuperAdmin() && ! $user->hasActiveRole('lecturer')) {
-            abort(403, 'Jadwal Seminar Proposal hanya dapat dibuat oleh Dosen / Staff Prodi.');
-        }
-        if (! $isSempro && ! $user->isSuperAdmin() && ! $user->hasActiveRole('event_admin')) {
-            abort(403, 'Akun Dosen / Staff hanya dapat membuat jadwal Seminar Proposal.');
-        }
+        $type = EventType::with('category')->where('is_active', true)->findOrFail($data['event_type_id']);
+        $isSempro = $this->isSemproEventType($type);
+        $requiredRole = $isSempro ? 'lecturer' : 'event_admin';
+        abort_unless($user->isSuperAdmin() || $user->hasActiveRole($requiredRole, (int) $data['organization_id']),
+            403, 'Peran Anda tidak dapat membuat kegiatan ini pada organisasi yang dipilih.');
 
         $skp = $request->validate([
             'has_skp' => ['nullable', 'boolean'],
@@ -185,9 +184,9 @@ class EventController extends Controller
         $data['has_skp'] = $hasSkp;
         $data['skp_points'] = $skpPoints;
 
-        $event = $this->events->create($data, $user, $request);
+        $event = $this->events->create($data, $user, $request, $type);
 
-        return (new EventResource($event->fresh(['organization', 'eventType.category', 'media'])))
+        return (new EventResource($event))
             ->response()
             ->setStatusCode(201);
     }
@@ -213,7 +212,7 @@ class EventController extends Controller
         abort_unless($user->managesOrganization((int) $data['organization_id']), 403,
             'Anda tidak ditugaskan pada organisasi yang dipilih.');
 
-        $isSempro = $this->isSemproEventType((int) $data['event_type_id']);
+        $isSempro = $this->isSemproEventType(EventType::find($data['event_type_id']));
 
         if ($isSempro && ! $user->isSuperAdmin() && ! $user->hasActiveRole('lecturer')) {
             abort(403, 'Jadwal Seminar Proposal hanya dapat diubah oleh Dosen / Staff Prodi.');
@@ -241,7 +240,7 @@ class EventController extends Controller
             ])->save();
         }
 
-        return new EventResource($updated->fresh(['organization', 'eventType.category', 'media']));
+        return new EventResource($updated);
     }
 
     public function destroy(Request $request, Event $event)

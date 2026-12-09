@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventType;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -18,24 +20,64 @@ class EventService
     {
     }
 
-    public function create(array $data, User $actor, Request $request): Event
+    public function create(array $data, User $actor, Request $request, ?EventType $type = null): Event
     {
-        $type = EventType::with('category')->findOrFail($data['event_type_id']);
+        $type ??= EventType::with('category')->findOrFail($data['event_type_id']);
         $payload = $this->normalize($data, $type);
         $payload['has_skp'] = (bool) ($data['has_skp'] ?? false);
         $payload['skp_points'] = $payload['has_skp']
             ? max(1, (int) ($data['skp_points'] ?? 1))
             : 0;
-        $payload['slug'] = $this->uniqueSlug($data['title']);
+        $payload['slug'] = substr(Str::slug($data['title']) ?: 'event', 0, 240);
         $payload['created_by'] = $actor->id;
         $payload['publication_status'] = 'draft';
 
-        $event = DB::transaction(fn () => Event::create($payload));
+        $key = $request->header('Idempotency-Key');
+        if ($key !== null && ! Str::isUuid($key)) {
+            throw ValidationException::withMessages(['request' => 'Kode permintaan tidak valid.']);
+        }
 
-        $this->auditRecorder->record(
-            $actor, $request, 'event.created', Event::class, $event->id,
-            [], $this->auditSnapshot($event), $event->organization_id
-        );
+        $event = DB::transaction(function () use ($actor, $request, $key, $data, $payload) {
+            $receipt = [];
+            if ($key !== null) {
+                // Serialize retries across backend instances using the existing actor row.
+                User::whereKey($actor->id)->lockForUpdate()->firstOrFail(['id']);
+                ksort($data);
+                $receipt = ['request_key' => $key, 'payload_hash' => hash_hmac('sha256', json_encode($data, JSON_THROW_ON_ERROR), config('app.key'))];
+                $history = AuditLog::where('actor_user_id', $actor->id)->where('action', 'event.created');
+                // Imported PostgreSQL audit snapshots may be JSON text, json or jsonb.
+                $previous = DB::connection()->getDriverName() === 'pgsql'
+                    ? $history->whereRaw("CAST(new_values AS jsonb) ->> 'request_key' = ?", [$key])->first()
+                    : $history->where('new_values->request_key', $key)->first();
+                if ($previous) {
+                    abort_if(($previous->new_values['payload_hash'] ?? null) !== $receipt['payload_hash'], 409,
+                        'Permintaan sebelumnya sudah tersimpan dengan data berbeda. Periksa daftar event.');
+                    $existing = Event::findOrFail($previous->subject_id);
+                    abort_unless($actor->can('update', $existing), 403);
+                    return $existing;
+                }
+            }
+
+            try {
+                // The savepoint permits recovery after a concurrent slug collision on PostgreSQL.
+                $event = DB::transaction(fn () => Event::create($payload));
+            } catch (UniqueConstraintViolationException $exception) {
+                if (! Event::withTrashed()->where('slug', $payload['slug'])->exists()) {
+                    throw $exception;
+                }
+                $payload['slug'] = substr($payload['slug'], 0, 213).'-'.strtolower((string) Str::ulid());
+                $event = Event::create($payload);
+            }
+            $this->auditRecorder->record($actor, $request, 'event.created', Event::class, $event->id,
+                [], $this->auditSnapshot($event) + $receipt, $event->organization_id);
+            return $event;
+        }, 3);
+
+        if ($event->wasRecentlyCreated) {
+            $event->setRelation('eventType', $type);
+            $event->setRelation('media', $event->media()->getRelated()->newCollection());
+            return $event->load('organization');
+        }
 
         return $event->load(['organization', 'eventType.category', 'media'])
             ->loadCount(['registrations as active_registrations_count' => fn ($q) => $q->where('status', 'active')]);
@@ -151,19 +193,6 @@ class EventService
     private function toUtc(?string $value): ?Carbon
     {
         return blank($value) ? null : Carbon::parse($value, 'Asia/Makassar')->utc();
-    }
-
-    private function uniqueSlug(string $title): string
-    {
-        $base = Str::slug($title) ?: 'event';
-        $slug = $base;
-        $suffix = 2;
-
-        while (Event::withTrashed()->where('slug', $slug)->exists()) {
-            $slug = $base . '-' . $suffix++;
-        }
-
-        return $slug;
     }
 
     private function auditSnapshot(Event $event): array

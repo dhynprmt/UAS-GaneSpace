@@ -42,7 +42,10 @@ async function initSanctumCsrf() {
 }
 
 apiClient.interceptors.request.use(async (config) => {
-  if (!["get", "head", "options"].includes(config.method)) await initSanctumCsrf();
+  if (!["get", "head", "options"].includes(config.method)) {
+    if (globalThis.crypto?.randomUUID) config.headers.set("X-Request-ID", crypto.randomUUID());
+    await initSanctumCsrf();
+  }
   return config;
 });
 
@@ -86,7 +89,8 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new CustomEvent("ganespace:unauthorized"));
     }
 
-    const normalizedError = new Error(message);
+    const timeout = ["ETIMEDOUT", "ECONNABORTED"].includes(error.code);
+    const normalizedError = new Error(timeout ? "Server belum merespons dalam batas waktu. Periksa status permintaan." : message);
     normalizedError.status = status;
     normalizedError.errors = serverData.errors || null;
     normalizedError.response = error.response;
@@ -96,12 +100,12 @@ apiClient.interceptors.response.use(
 
 export default apiClient;
 
-export async function allPages(path, params = {}) {
+export async function allPages(path, params = {}, signal) {
   const rows = [];
   let page = 1;
   let lastPage;
   do {
-    const { data } = await apiClient.get(path, { params: { ...params, page } });
+    const { data } = await apiClient.get(path, { params: { ...params, page }, signal });
     rows.push(...unwrapCollection(data));
     lastPage = data.meta?.last_page ?? data.last_page ?? data.data?.last_page ?? 1;
     page += 1;

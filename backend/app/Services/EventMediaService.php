@@ -24,17 +24,19 @@ class EventMediaService
         $oldPosterRows = collect();
 
         try {
-            $media = DB::transaction(function () use ($event, $file, $kind, $altText, $path, &$oldPosterRows): EventMedia {
+            $media = DB::transaction(function () use ($event, $file, $kind, $altText, $path, &$oldPosterRows, $actor, $request): EventMedia {
                 Event::whereKey($event->id)->lockForUpdate()->firstOrFail();
                 if ($kind === 'gallery' && $event->media()->where('media_kind', 'gallery')->count() >= 12) {
                     throw ValidationException::withMessages(['file' => 'An event can have at most 12 gallery images.']);
                 }
                 if ($kind === 'poster') {
                     $oldPosterRows = $event->media()->where('media_kind', 'poster')->get();
-                    $event->media()->where('media_kind', 'poster')->delete();
+                    if ($oldPosterRows->isNotEmpty()) {
+                        $event->media()->where('media_kind', 'poster')->delete();
+                    }
                 }
 
-                return $event->media()->create([
+                $media = $event->media()->create([
                     'media_kind' => $kind,
                     'storage_disk' => 'public',
                     'file_path' => $path,
@@ -43,6 +45,12 @@ class EventMediaService
                     'file_size_bytes' => $file->getSize(),
                     'sort_order' => 0,
                 ]);
+                $this->auditRecorder->record(
+                    $actor, $request, 'event.media_uploaded', Event::class, $event->id,
+                    [], ['media_id' => $media->id, 'media_kind' => $kind, 'mime_type' => $media->mime_type, 'file_size_bytes' => $media->file_size_bytes],
+                    $event->organization_id
+                );
+                return $media;
             });
         } catch (\Throwable $exception) {
             Storage::disk('public')->delete($path);
@@ -54,12 +62,6 @@ class EventMediaService
                 Storage::disk('public')->delete($oldPoster->file_path);
             }
         }
-
-        $this->auditRecorder->record(
-            $actor, $request, 'event.media_uploaded', Event::class, $event->id,
-            [], ['media_id' => $media->id, 'media_kind' => $kind, 'mime_type' => $media->mime_type, 'file_size_bytes' => $media->file_size_bytes],
-            $event->organization_id
-        );
 
         return $media;
     }

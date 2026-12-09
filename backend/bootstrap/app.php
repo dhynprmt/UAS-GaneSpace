@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
 
+        $middleware->prepend(\App\Http\Middleware\MeasureApiRequest::class);
+
         // Railway terminates HTTPS at its proxy and forwards trusted headers.
         $middleware->trustProxies(at: '*');
 
@@ -32,5 +34,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->report(function (\Illuminate\Database\QueryException $error) {
+            if (app()->environment('production') && request()->is('api/*')) {
+                // QueryException messages can contain SQL bindings, including form values.
+                \Illuminate\Support\Facades\Log::error('api_database_error', [
+                    'request_id' => request()->attributes->get('api_request_id'),
+                    'method' => request()->method(),
+                    'route' => request()->route()?->uri(),
+                    'sqlstate' => $error->errorInfo[0] ?? null,
+                ]);
+                return false;
+            }
+            return null;
+        });
     })->create();
