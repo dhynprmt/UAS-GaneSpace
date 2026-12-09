@@ -77,7 +77,7 @@ export default function TurnstileCaptcha({ onVerify }) {
   }
 
   const configError = !API_CONFIG.useMockApi && !API_CONFIG.turnstileSiteKey
-    ? "VITE_TURNSTILE_SITE_KEY belum diatur pada frontend .env.local."
+    ? "VITE_TURNSTILE_SITE_KEY belum diatur pada konfigurasi layanan frontend."
     : "";
   const visibleError = configError || loadError;
 

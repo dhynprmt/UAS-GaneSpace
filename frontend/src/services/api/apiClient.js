@@ -1,14 +1,15 @@
 import axios from "axios";
 
 const isDevelopment = import.meta.env.DEV;
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+const configuredBackendUrl = import.meta.env.VITE_BACKEND_URL?.trim();
+const defaultApiBaseUrl = isDevelopment ? "http://localhost:8000/api" : "/api";
+const apiBaseUrl = configuredApiBaseUrl || defaultApiBaseUrl;
+const inferredBackendUrl = apiBaseUrl.replace(/\/api\/?$/, "").replace(/\/$/, "");
 
 export const API_CONFIG = {
-  baseURL: import.meta.env.VITE_API_BASE_URL ||
-    (isDevelopment ? "http://localhost:8000/api" : "/api"),
-
-  backendURL: import.meta.env.VITE_BACKEND_URL ||
-    (isDevelopment ? "http://localhost:8000" : ""),
-
+  baseURL: apiBaseUrl,
+  backendURL: (configuredBackendUrl || inferredBackendUrl).replace(/\/$/, ""),
   useMockApi: import.meta.env.DEV && import.meta.env.VITE_USE_MOCK_API === "true",
   turnstileSiteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY || "",
 };
@@ -28,9 +29,7 @@ async function initSanctumCsrf() {
   if (API_CONFIG.useMockApi) return;
 
   if (!renewCsrf && document.cookie.split("; ").some((cookie) => cookie.startsWith("XSRF-TOKEN=") && cookie.length > 11)) return;
-  const csrfUrl = isDevelopment
-    ? `${API_CONFIG.backendURL}/sanctum/csrf-cookie`
-    : "/sanctum/csrf-cookie";
+  const csrfUrl = `${API_CONFIG.backendURL}/sanctum/csrf-cookie`;
 
   csrfRequest ??= axios.get(csrfUrl, {
     withCredentials: true,

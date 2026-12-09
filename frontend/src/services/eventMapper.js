@@ -1,5 +1,5 @@
-const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api")
-  .replace(/\/api\/?$/, "")
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:8000/api" : "/api")).trim();
+const API_ORIGIN = (import.meta.env.VITE_BACKEND_URL || API_BASE_URL.replace(/\/api\/?$/, ""))
   .replace(/\/$/, "");
 
 function resolveMediaUrl(rawUrl) {
@@ -7,9 +7,9 @@ function resolveMediaUrl(rawUrl) {
   const str = String(rawUrl).trim();
   if (!str) return "";
   if (str.startsWith("/assets/")) return str;
-  if (str.startsWith("/storage/")) return `${API_ORIGIN}${str}`;
+  if (str.startsWith("/storage/")) return API_ORIGIN ? `${API_ORIGIN}${str}` : str;
   if (/^https?:\/\/(localhost|127\.0\.0\.1)\/storage\//i.test(str)) {
-    return str.replace(/^https?:\/\/(localhost|127\.0\.0\.1)/i, API_ORIGIN);
+    return API_ORIGIN ? str.replace(/^https?:\/\/(localhost|127\.0\.0\.1)/i, API_ORIGIN) : str;
   }
   return str;
 }

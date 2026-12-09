@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('notification_delivery_logs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
-            $table->char('notification_id', 36)->nullable();
+            $table->uuid('notification_id')->nullable();
             $table->string('channel', 20);
             $table->string('template_key', 80);
             $table->string('delivery_status', 20)->default('queued');
