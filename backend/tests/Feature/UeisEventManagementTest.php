@@ -102,6 +102,29 @@ class UeisEventManagementTest extends DatabaseTestCase
         $response->assertJsonMissingPath('data.0.meeting_url_encrypted');
     }
 
+    public function test_guest_can_open_a_published_event_that_appears_in_the_public_listing(): void
+    {
+        $organization = $this->organization('public-detail-org');
+        $creator = $this->user('public-detail-creator@example.test');
+
+        $event = Event::create([
+            ...$this->eventPayload($organization),
+            'created_by' => $creator->id,
+            'slug' => 'public-detail-event',
+            'publication_status' => 'published',
+            'published_at' => now('UTC'),
+        ]);
+
+        $this->getJson('/api/events?period=all')
+            ->assertOk()
+            ->assertJsonFragment(['slug' => $event->slug]);
+
+        $this->getJson('/api/events/' . $event->slug)
+            ->assertOk()
+            ->assertJsonPath('data.slug', $event->slug)
+            ->assertJsonPath('data.publication_status', 'published');
+    }
+
     public function test_event_admin_cannot_edit_another_organizations_event(): void
     {
         $admin = $this->user('scoped-admin@example.test');

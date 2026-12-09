@@ -9,6 +9,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
@@ -225,8 +226,14 @@ class EventController extends Controller
 
         $user = $request->user('sanctum') ?? $request->user('web') ?? $request->user();
 
-        $isPubliclyVisible = $event->publication_status === 'published'
-            && (bool) ($event->organization?->is_active ?? false);
+        // Keep the detail visibility rule identical to the public listing query.
+        // Query the persisted organization state instead of relying on a loaded
+        // relationship attribute when deciding whether guests may view the event.
+        $isPubliclyVisible = Event::query()
+            ->whereKey($event->getKey())
+            ->where('publication_status', 'published')
+            ->whereHas('organization', fn ($query) => $query->where('is_active', true))
+            ->exists();
 
         if (! $isPubliclyVisible) {
             $canPreview = false;
@@ -246,6 +253,15 @@ class EventController extends Controller
             }
 
             if (! $canPreview) {
+                Log::warning('public_event_visibility_denied', [
+                    'event_id' => $event->getKey(),
+                    'slug' => $event->slug,
+                    'publication_status' => $event->getRawOriginal('publication_status'),
+                    'organization_id' => $event->organization_id,
+                    'organization_exists' => $event->organization !== null,
+                    'organization_is_active_raw' => $event->organization?->getRawOriginal('is_active'),
+                ]);
+
                 return response()->json([
                     'message' => 'Event ini belum dipublikasikan atau tidak tersedia untuk publik.',
                 ], 404);
