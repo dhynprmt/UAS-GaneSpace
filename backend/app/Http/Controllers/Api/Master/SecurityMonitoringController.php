@@ -153,7 +153,7 @@ class SecurityMonitoringController extends Controller
                 ->whereNotNull('actor_user_id')
                 ->select('actor_user_id', DB::raw('COUNT(*) as total'))
                 ->groupBy('actor_user_id')
-                ->having('total', '>=', 8)
+                ->havingRaw('COUNT(*) >= ?', [8])
                 ->pluck('total', 'actor_user_id')
             : collect();
 
@@ -319,7 +319,7 @@ class SecurityMonitoringController extends Controller
                     DB::raw('MAX(audit_logs.created_at) as last_at')
                 )
                 ->groupBy('audit_logs.actor_user_id', $nameCol, 'users.email')
-                ->having('action_count', '>=', 8)
+                ->havingRaw('COUNT(*) >= ?', [8])
                 ->get();
 
             foreach ($bursts as $b) {$alerts[] = [
@@ -346,7 +346,7 @@ class SecurityMonitoringController extends Controller
                     DB::raw('MAX(audit_logs.created_at) as last_at')
                 )
                 ->groupBy('audit_logs.actor_user_id', $nameCol, 'users.email')
-                ->having('ip_count', '>=', 2)
+                ->havingRaw('COUNT(DISTINCT audit_logs.ip_address) >= ?', [2])
                 ->get();
 
             foreach ($multiIps as $m) {$alerts[] = [
@@ -401,7 +401,7 @@ class SecurityMonitoringController extends Controller
                     ->where($typeCol, 'like', '%fail%')
                     ->select('ip_address', DB::raw('COUNT(*) as attempts'), DB::raw('MAX(created_at) as last_at'))
                     ->groupBy('ip_address')
-                    ->having('attempts', '>=', 4)
+                    ->havingRaw('COUNT(*) >= ?', [4])
                     ->get();
 
                 foreach ($failedLogins as $f) {$alerts[] = [
