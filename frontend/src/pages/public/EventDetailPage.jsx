@@ -407,7 +407,6 @@ export default function EventDetailPage() {
               )}
             </div>
 
-            {event.domain === "academic" && (
               <div className="rounded-[2rem] bg-[#EAF1FF] dark:bg-[#111A2E] border-2 border-[#102B69] dark:border-[#D6F45A]/75 p-6 sm:p-7 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
@@ -550,7 +549,6 @@ export default function EventDetailPage() {
                   </div>
                 )}
               </div>
-            )}
           </div>
 
           <aside className="lg:col-span-4">
